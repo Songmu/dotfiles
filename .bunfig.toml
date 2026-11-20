@@ -1,7 +1,7 @@
 [install]
 exact = true
 auto = "disable"
-registry = "https://npm.flatt.tech/"
+registry = "https://packagefeedproxy.microsoft.io/npm/"
 minimumReleaseAge = 259200
 minimumReleaseAgeExcludes = [
   "@types/bun",
