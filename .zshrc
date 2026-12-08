@@ -57,6 +57,7 @@ plenv() {
 export COPILOT_OTEL_ENABLED=true
 export COPILOT_OTEL_EXPORTER_TYPE=file
 export COPILOT_OTEL_FILE_EXPORTER_PATH="$HOME/.copilot/otel/copilot-otel.jsonl"
+export SKILL_CHAR_BUDGET=65535
 
 autoload -Uz add-zsh-hook
 ZSH_AUTOSUGGEST_MANUAL_REBIND=1
