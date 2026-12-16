@@ -352,7 +352,7 @@ Plug 'rhysd/ghpr-blame.vim', { 'commit': '594888ca0b0bdf8b859ced0413b765113942cf
 Plug 'prabirshrestha/asyncomplete.vim', { 'commit': '17b654a87a834d4e835fb7467e562b4421ad9310' } " master
 Plug 'prabirshrestha/asyncomplete-lsp.vim', { 'commit': '7cf65e7661a6047f02bd1848ad30581d040896e5' } " master
 Plug 'prabirshrestha/vim-lsp', { 'commit': '977e704cdbbbbc89a54f8f226d3468b0aa0405c9' } " master
-Plug 'mattn/vim-lsp-settings', { 'commit': '83f6480823d7c2fdd0e2b38cbd50fe8d39f4741f' } " master
+Plug 'mattn/vim-lsp-settings', { 'commit': '84209397f6d47b2939ec1192202591e779b0165a' } " master
 Plug 'obcat/vim-ref-godoc', { 'commit': '388408dc61641fa2e006dd26a7e48874b17dc8ad' } " main
 Plug 'mattn/ctrlp-matchfuzzy', { 'commit': 'b4fe157bfbc6c5dd23870ba1f865739c4482e651' } " master
 Plug 'github/copilot.vim', { 'commit': 'a12fd5672110c8aa7e3c8419e28c96943ca179be' } " release
