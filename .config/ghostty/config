@@ -10,6 +10,7 @@ font-feature = "-liga"
 font-size = 16
 
 keybind = global:ctrl+2=toggle_visibility
+keybind = super+;=increase_font_size:1
 keybind = shift+enter=text:\n
 keybind = ctrl+m=text:\r
 # Forward Ctrl+Tab / Ctrl+Shift+Tab using xterm modifyOtherKeys encoding.
