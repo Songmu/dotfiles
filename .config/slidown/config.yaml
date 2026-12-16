@@ -1,0 +1,10 @@
+codeBlockToImageCommand: 'laminate'
+defaults:
+- if: page == 1
+  layout: title
+- if: topHeadingLevel == 1
+  layout: part
+- if: topHeadingLevel == 2
+  layout: chapter
+- if: topHeadingLevel == 3
+  layout: section
