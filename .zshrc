@@ -72,7 +72,14 @@ if [[ -r "$HOME/.zplug/init.zsh" ]]; then
     source "$HOME/.zsh/plugins.zsh"
   fi
 
+  _dotfiles_zplug_monitor=$options[monitor]
   zplug load
+  # Restore job control before zplug's first periodic hook logs the change.
+  if [[ $_dotfiles_zplug_monitor == on &&
+        -n ${_zplug_lock[job]-} && ! -f $_zplug_lock[job] ]]; then
+    setopt monitor
+  fi
+  unset _dotfiles_zplug_monitor
 fi
 
 cleanup_cdd() {
