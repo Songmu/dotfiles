@@ -361,5 +361,9 @@ Plug 'styled-components/vim-styled-components', { 'commit': '75e178916fc3e613853
 Plug 'ddollar/golang-template.vim', { 'commit': 'c1397ada5c7436fc9a7552114125c8632ba26f60' } " master
 
 call plug#end()
+command! -nargs=0 -bar PlugUpgrade
+  \ echohl WarningMsg
+  \ | echomsg 'PlugUpgrade is disabled. Run `make bootstrap` in the dotfiles repository to apply the pinned vim-plug version.'
+  \ | echohl None
 
 filetype plugin indent on
