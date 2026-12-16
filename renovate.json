@@ -31,9 +31,27 @@
       ],
       "datasourceTemplate": "github-digest",
       "versioningTemplate": "exact"
+    },
+    {
+      "customType": "regex",
+      "description": "Track Zsh plugin commits on their upstream branches",
+      "managerFilePatterns": ["/^\\.zsh/plugins\\.zsh$/"],
+      "matchStrings": [
+        "(?:^|\\n)zplug \"(?<depName>[\\w.-]+/[\\w.-]+)\", at:(?<currentDigest>[a-f0-9]{40})(?:, use:\"[^\"]+\")? # (?<currentValue>[\\w.-]+)"
+      ],
+      "datasourceTemplate": "github-digest",
+      "versioningTemplate": "exact"
     }
   ],
   "packageRules": [
+    {
+      "matchManagers": ["custom.regex"],
+      "matchFileNames": [".zsh/plugins.zsh"],
+      "automerge": false,
+      "prBodyNotes": [
+        "### Zsh dependency review\n\n[Review the upstream diff](https://github.com/{{{depName}}}/compare/{{{currentDigest}}}..{{{newDigest}}}) before merging.\n\n- [ ] Confirm the repository and commit range are expected.\n- [ ] Review shell startup code, hooks, external commands, downloads, and access to files or environment variables."
+      ]
+    },
     {
       "matchManagers": ["custom.regex"],
       "matchFileNames": [".vimrc", "mise.toml"],
