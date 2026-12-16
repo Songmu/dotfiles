@@ -12,4 +12,4 @@ maint:
 .PHONY: bootstrap
 bootstrap:
 	brew list --versions mise >/dev/null || brew install mise
-	prefix=$$(brew --prefix mise) && "$$prefix/bin/mise" bootstrap
+	prefix=$$(brew --prefix mise) && "$$prefix/bin/mise" bootstrap --only repos,dotfiles
