@@ -1,0 +1,16 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Update the pinned vim-plug bootstrap revision",
+      "managerFilePatterns": ["/^mise\\.toml$/"],
+      "matchStrings": [
+        "url = \"https://github\\.com/junegunn/vim-plug\\.git\", ref = \"(?<currentDigest>[a-f0-9]{40})\"\\s+\\}\\s+#\\s+(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "junegunn/vim-plug",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+[bootstrap.repos]
+"~/.local/share/vim-plug" = { url = "https://github.com/junegunn/vim-plug.git", ref = "4c4e56b5f7384369927a075804b6a17de7644edd" } # 0.15.0
+
+[dotfiles]
+"~/.vim/autoload/plug.vim" = "~/.local/share/vim-plug/plug.vim"
