@@ -1,1 +1,0 @@
-/Users/songmu/.local/share/molokai/colors/molokai.vim
