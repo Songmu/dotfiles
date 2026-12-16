@@ -346,7 +346,7 @@ Plug 'vim-jp/vimdoc-ja', { 'commit': 'b6f393e5e3e11ea3a088ef47cbaaa46e02a69af7' 
 Plug 'airblade/vim-rooter', { 'commit': '51402fb77c4d6ae94994e37dc7ca13bec8f4afcc' } " master
 Plug 'mattn/sonictemplate-vim', { 'commit': '050450414ca69885df7c26936821d74678ff4904' } " master
 Plug 'tyru/open-browser.vim', { 'commit': '7d4c1d8198e889d513a030b5a83faa07606bac27' } " master
-Plug 'justinmk/vim-dirvish', { 'commit': '4cbf39ce024c57f700c4d5502cc172ea91d69360' } " master
+Plug 'justinmk/vim-dirvish', { 'commit': 'a92cb792b0246e757c5c1e86acee054d670a206d' } " master
 Plug 'itchyny/lightline.vim', { 'commit': '255f61db1a4cc36ee11eb479261d6bc471ed0819' } " master
 Plug 'rhysd/ghpr-blame.vim', { 'commit': '594888ca0b0bdf8b859ced0413b765113942cf2e' } " master
 Plug 'prabirshrestha/asyncomplete.vim', { 'commit': '17b654a87a834d4e835fb7467e562b4421ad9310' } " master
