@@ -3,6 +3,8 @@ cd $(dirname $0)
 for dotfile in .?*; do
     if [ $dotfile != '..' ] && \
         [ $dotfile != '.git' ] && \
+        [ $dotfile != '.github' ] && \
+        [ $dotfile != '.agents' ] && \
         [ $dotfile != '.gitmodules' ] && \
         [ $dotfile != '.gitignore' ] && \
         [ $dotfile != '.config' ]; then
