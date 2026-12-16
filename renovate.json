@@ -11,6 +11,26 @@
       "depNameTemplate": "junegunn/vim-plug",
       "datasourceTemplate": "github-releases",
       "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "description": "Track Vim plugin commits on their upstream branches",
+      "managerFilePatterns": ["/^\\.vimrc$/"],
+      "matchStrings": [
+        "(?:^|\\n)Plug '(?<depName>[\\w.-]+/[\\w.-]+)', \\{ 'commit': '(?<currentDigest>[a-f0-9]{40})' \\} \" (?<currentValue>[\\w./-]+)"
+      ],
+      "datasourceTemplate": "github-digest",
+      "versioningTemplate": "exact"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchManagers": ["custom.regex"],
+      "matchFileNames": [".vimrc", "mise.toml"],
+      "automerge": false,
+      "prBodyNotes": [
+        "### Vim security review\n\n[Review the upstream diff](https://github.com/{{{depName}}}/compare/{{{currentDigest}}}..{{{newDigest}}}) before merging.\n\n- [ ] Confirm the repository and commit range are expected.\n- [ ] Review changes to startup hooks, external commands, downloads, and access to files or environment variables."
+      ]
     }
   ]
 }

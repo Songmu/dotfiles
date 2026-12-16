@@ -337,27 +337,28 @@ packadd editorconfig
 " vim-plug
 call plug#begin('~/.vim/plugged')
 
-Plug 'ctrlpvim/ctrlp.vim'
-Plug 'mattn/ctrlp-ghq'
-Plug 'thinca/vim-ref'
-Plug 'tpope/vim-fugitive'
-Plug 'vim-jp/vimdoc-ja'
-Plug 'airblade/vim-rooter'
-Plug 'mattn/sonictemplate-vim'
-Plug 'tyru/open-browser.vim'
-Plug 'justinmk/vim-dirvish'
-Plug 'itchyny/lightline.vim'
-Plug 'rhysd/ghpr-blame.vim'
-Plug 'prabirshrestha/asyncomplete.vim'
-Plug 'prabirshrestha/asyncomplete-lsp.vim'
-Plug 'prabirshrestha/vim-lsp'
-Plug 'mattn/vim-lsp-settings'
-Plug 'obcat/vim-ref-godoc'
-Plug 'mattn/ctrlp-matchfuzzy'
-Plug 'github/copilot.vim'
-Plug 'maxmellon/vim-jsx-pretty'
-Plug 'styled-components/vim-styled-components'
-Plug 'ddollar/golang-template.vim'
+" The trailing comment tells Renovate which branch to track.
+Plug 'ctrlpvim/ctrlp.vim', { 'commit': '0065942ef13ce28293e2b26cb622d035da050b44' } " master
+Plug 'mattn/ctrlp-ghq', { 'commit': '39411f9c912a26d2f137e1671f02c066e9ddab42' } " master
+Plug 'thinca/vim-ref', { 'commit': 'c452d2ce084a972c5af03827519aada799fd0b06' } " master
+Plug 'tpope/vim-fugitive', { 'commit': '3b753cf8c6a4dcde6edee8827d464ba9b8c4a6f0' } " master
+Plug 'vim-jp/vimdoc-ja', { 'commit': 'b6f393e5e3e11ea3a088ef47cbaaa46e02a69af7' } " master
+Plug 'airblade/vim-rooter', { 'commit': '51402fb77c4d6ae94994e37dc7ca13bec8f4afcc' } " master
+Plug 'mattn/sonictemplate-vim', { 'commit': '050450414ca69885df7c26936821d74678ff4904' } " master
+Plug 'tyru/open-browser.vim', { 'commit': '7d4c1d8198e889d513a030b5a83faa07606bac27' } " master
+Plug 'justinmk/vim-dirvish', { 'commit': '4cbf39ce024c57f700c4d5502cc172ea91d69360' } " master
+Plug 'itchyny/lightline.vim', { 'commit': '255f61db1a4cc36ee11eb479261d6bc471ed0819' } " master
+Plug 'rhysd/ghpr-blame.vim', { 'commit': '594888ca0b0bdf8b859ced0413b765113942cf2e' } " master
+Plug 'prabirshrestha/asyncomplete.vim', { 'commit': '17b654a87a834d4e835fb7467e562b4421ad9310' } " master
+Plug 'prabirshrestha/asyncomplete-lsp.vim', { 'commit': '7cf65e7661a6047f02bd1848ad30581d040896e5' } " master
+Plug 'prabirshrestha/vim-lsp', { 'commit': '977e704cdbbbbc89a54f8f226d3468b0aa0405c9' } " master
+Plug 'mattn/vim-lsp-settings', { 'commit': '83f6480823d7c2fdd0e2b38cbd50fe8d39f4741f' } " master
+Plug 'obcat/vim-ref-godoc', { 'commit': '388408dc61641fa2e006dd26a7e48874b17dc8ad' } " main
+Plug 'mattn/ctrlp-matchfuzzy', { 'commit': 'b4fe157bfbc6c5dd23870ba1f865739c4482e651' } " master
+Plug 'github/copilot.vim', { 'commit': 'a12fd5672110c8aa7e3c8419e28c96943ca179be' } " release
+Plug 'maxmellon/vim-jsx-pretty', { 'commit': '6989f1663cc03d7da72b5ef1c03f87e6ddb70b41' } " master
+Plug 'styled-components/vim-styled-components', { 'commit': '75e178916fc3e61385350933a23055927f5f60b7' } " main
+Plug 'ddollar/golang-template.vim', { 'commit': 'c1397ada5c7436fc9a7552114125c8632ba26f60' } " master
 
 call plug#end()
 
