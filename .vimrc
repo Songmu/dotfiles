@@ -342,7 +342,7 @@ Plug 'ctrlpvim/ctrlp.vim', { 'commit': '0065942ef13ce28293e2b26cb622d035da050b44
 Plug 'mattn/ctrlp-ghq', { 'commit': '39411f9c912a26d2f137e1671f02c066e9ddab42' } " master
 Plug 'thinca/vim-ref', { 'commit': 'c452d2ce084a972c5af03827519aada799fd0b06' } " master
 Plug 'tpope/vim-fugitive', { 'commit': '3b753cf8c6a4dcde6edee8827d464ba9b8c4a6f0' } " master
-Plug 'vim-jp/vimdoc-ja', { 'commit': 'b6f393e5e3e11ea3a088ef47cbaaa46e02a69af7' } " master
+Plug 'vim-jp/vimdoc-ja', { 'commit': '23bb2bcc8b4fdb90c126a01967fc29e22b516bbd' } " master
 Plug 'airblade/vim-rooter', { 'commit': '51402fb77c4d6ae94994e37dc7ca13bec8f4afcc' } " master
 Plug 'mattn/sonictemplate-vim', { 'commit': '050450414ca69885df7c26936821d74678ff4904' } " master
 Plug 'tyru/open-browser.vim', { 'commit': '7d4c1d8198e889d513a030b5a83faa07606bac27' } " master
