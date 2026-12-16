@@ -1,3 +1,4 @@
 .vim/plugged
 .vim/.netrwhist
 .vim/autoload/plug.vim
+.vim/colors/molokai.vim

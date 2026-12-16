@@ -4,6 +4,8 @@ prune.exclude = ["rust"]
 
 [bootstrap.repos]
 "~/.local/share/vim-plug" = { url = "https://github.com/junegunn/vim-plug.git", ref = "4c4e56b5f7384369927a075804b6a17de7644edd" } # 0.15.0
+"~/.local/share/molokai" = { url = "https://github.com/tomasr/molokai.git", ref = "c67bdfcdb31415aa0ade7f8c003261700a885476" } # master
 
 [dotfiles]
 "~/.vim/autoload/plug.vim" = "~/.local/share/vim-plug/plug.vim"
+"~/.vim/colors/molokai.vim" = "~/.local/share/molokai/colors/molokai.vim"

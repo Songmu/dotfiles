@@ -1,12 +1,11 @@
 setup:
 	git submodule init && git submodule update
-	./mainte.sh
 	./create_link.sh
 	$(MAKE) bootstrap
 
 maint:
 	brew upgrade
-	./mainte.sh
+	$(MAKE) bootstrap
 	zplug update
 
 .PHONY: bootstrap
