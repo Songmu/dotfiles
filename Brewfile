@@ -1,0 +1,32 @@
+tap "songmu/tap", trusted: true
+
+brew "bed"
+brew "direnv"
+brew "gh"
+brew "ghq"
+brew "git"
+brew "git-delta"
+brew "mise"
+brew "peco"
+brew "ripgrep"
+brew "tig"
+brew "tree"
+brew "vim"
+
+brew "actionlint"
+brew "colima"
+brew "docker"
+brew "efm-langserver"
+brew "go"
+brew "goimports"
+brew "golangci-lint"
+brew "shellcheck"
+brew "uv"
+
+brew "deck"
+brew "herdr"
+brew "silicon"
+brew "songmu/tap/laminate"
+
+cask "copilot-cli"
+cask "ghostty"

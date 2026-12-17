@@ -12,5 +12,5 @@ maint:
 
 .PHONY: bootstrap
 bootstrap:
-	brew list --versions mise >/dev/null || brew install mise
+	brew bundle install --no-upgrade --file=Brewfile
 	prefix=$$(brew --prefix mise) && "$$prefix/bin/mise" bootstrap --only repos,dotfiles

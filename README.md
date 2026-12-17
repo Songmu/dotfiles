@@ -27,9 +27,11 @@ make setup
 ```
 
 `make setup` checks out the pinned submodules, creates any missing dotfile links,
-installs mise with Homebrew if needed, and runs the mise bootstrap for the pinned
-vim-plug and Molokai repositories and managed dotfiles. It then installs the
-Zsh plugins declared in `.zsh/plugins.zsh`.
+and calls `make bootstrap`. Bootstrap installs missing packages from
+[Brewfile](Brewfile), including mise, with `brew bundle install --no-upgrade`.
+It then applies the pinned vim-plug and Molokai repositories and managed
+dotfiles through mise. Setup finishes by installing the Zsh plugins declared
+in `.zsh/plugins.zsh`.
 
 To create just the initial links, run `./create_link.sh` from the checkout.
 It does not require mise and skips existing paths. For ongoing link management,
@@ -48,7 +50,7 @@ git pull
 git submodule update --init --checkout
 ```
 
-Back up any local Vim state first. Then apply the mise configuration:
+Back up any local Vim state first. Then apply the Brewfile and mise configuration:
 
 ```sh
 make bootstrap
