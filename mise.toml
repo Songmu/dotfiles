@@ -2,7 +2,6 @@
 "~/.local/share/vim-plug" = { url = "https://github.com/junegunn/vim-plug.git", ref = "4c4e56b5f7384369927a075804b6a17de7644edd" } # 0.15.0
 "~/.local/share/molokai" = { url = "https://github.com/tomasr/molokai.git", ref = "c67bdfcdb31415aa0ade7f8c003261700a885476" } # master
 
-# create_link.sh creates the same links for a first setup without mise.
 [dotfiles]
 "~/.bunfig.toml" = ".bunfig.toml"
 "~/.gitconfig" = ".gitconfig"
@@ -17,3 +16,12 @@
 "~/.vim" = { source = ".vim", mode = "symlink-each", manifest = "git" }
 "~/.vim/autoload/plug.vim" = { source = "~/.local/share/vim-plug/plug.vim", depends = ["~/.vim"] }
 "~/.vim/colors/molokai.vim" = { source = "~/.local/share/molokai/colors/molokai.vim", depends = ["~/.vim"] }
+
+# Runs at the end of every `mise bootstrap`, so each step must be idempotent.
+[tasks.bootstrap]
+description = "Check out the zplug submodule and sync pinned Zsh and Vim plugins"
+run = [
+  "git submodule update --init --checkout",
+  "ZPLUG_LOADFILE=\"${ZPLUG_LOADFILE:-$HOME/.zsh/plugins.zsh}\" zsh -c 'source \"$HOME/.zplug/init.zsh\"; zplug check || zplug install; zplug update'",
+  "vim -Nu \"$HOME/.vimrc\" -i NONE -es +'PlugUpdate --sync' +qa </dev/null",
+]

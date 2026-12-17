@@ -1,16 +1,14 @@
-setup:
-	git submodule update --init --checkout
-	./create_link.sh
-	$(MAKE) bootstrap
-	ZPLUG_LOADFILE="$${ZPLUG_LOADFILE:-$$HOME/.zsh/plugins.zsh}" zsh -c 'source "$$HOME/.zplug/init.zsh"; zplug install'
+MISE = "$$(brew --prefix mise)/bin/mise"
 
-maint:
-	brew upgrade
-	git submodule update --init --checkout
-	$(MAKE) bootstrap
-	ZPLUG_LOADFILE="$${ZPLUG_LOADFILE:-$$HOME/.zsh/plugins.zsh}" zsh -c 'source "$$HOME/.zplug/init.zsh"; zplug update'
-
+# Converge this machine to the declared state. Safe to run repeatedly.
 .PHONY: bootstrap
 bootstrap:
 	brew bundle install --no-upgrade --file=Brewfile
-	prefix=$$(brew --prefix mise) && "$$prefix/bin/mise" bootstrap --only repos,dotfiles
+	$(MISE) bootstrap
+
+# Upgrade unpinned packages and tools, then converge again.
+.PHONY: upgrade
+upgrade:
+	brew upgrade
+	$(MISE) upgrade
+	$(MAKE) bootstrap

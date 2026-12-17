@@ -23,19 +23,17 @@ brew install ghq
 export GHQ_ROOT=~/path/to/repos
 ghq get https://github.com/Songmu/dotfiles.git
 cd "$(ghq root)/github.com/Songmu/dotfiles"
-make setup
+make
 ```
 
-`make setup` checks out the pinned submodules, creates any missing dotfile links,
-and calls `make bootstrap`. Bootstrap installs missing packages from
-[Brewfile](Brewfile), including mise, with `brew bundle install --no-upgrade`.
-It then applies the pinned vim-plug and Molokai repositories and managed
-dotfiles through mise. Setup finishes by installing the Zsh plugins declared
-in `.zsh/plugins.zsh`.
-
-To create just the initial links, run `./create_link.sh` from the checkout.
-It does not require mise and skips existing paths. For ongoing link management,
-mise reports conflicts rather than silently replacing regular files or directories.
+`make` (the `bootstrap` target) brings the machine to the state declared in this
+repository and is safe to run repeatedly. It installs missing packages from
+[Brewfile](Brewfile), including mise, with `brew bundle install --no-upgrade`,
+then runs `mise bootstrap`. mise applies the pinned vim-plug and Molokai
+repositories and the dotfile links, then runs the `bootstrap` task in
+[`mise.toml`](mise.toml), which checks out the zplug submodule and syncs the Zsh
+and Vim plugins to their pinned commits. mise reports conflicts rather than
+silently replacing existing regular files or directories.
 
 Git operations against this public repository and its public dependencies use
 HTTPS. Set up GitHub authentication separately if you need to push. Before
@@ -53,7 +51,7 @@ git submodule update --init --checkout
 Back up any local Vim state first. Then apply the Brewfile and mise configuration:
 
 ```sh
-make bootstrap
+make
 ```
 
 This changes `~/.vim` from a link to the repository directory into a real
@@ -86,19 +84,19 @@ manually; `mise dot apply --prune` only prunes entries mise has recorded.
 
 ## Routine updates
 
-Run the maintenance target to update Homebrew packages, check out the pinned
-submodules, reapply mise-managed repositories and dotfiles, and update the
-declared Zsh plugins:
+Run `make` at any time to reapply the declared state; it does not upgrade
+anything that is already installed. To upgrade packages and tools, run:
 
 ```sh
-make maint
+make upgrade
 ```
 
-`brew upgrade` upgrades installed Homebrew packages, not just packages declared
-by this repository. Dependency revisions are pinned in Git: Renovate proposes
+This runs `brew upgrade` and `mise upgrade`, then `make` again. `brew upgrade`
+upgrades installed Homebrew packages, not just packages declared by this
+repository. Dependency revisions are pinned in Git: Renovate proposes
 updates for Vim and Zsh plugins and the mise-managed repositories, while
 Dependabot proposes updates for the zplug submodule. Both wait for new upstream
 revisions to age before proposing them (one day for Renovate, Dependabot's
 default three days for the submodule). Review those pull requests using the
 upstream-diff and provenance guidance in [REVIEW.md](REVIEW.md); after merging an
-update, pull the changes and run `make setup` or `make maint` to apply them.
+update, pull the changes and run `make` to apply them.
