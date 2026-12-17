@@ -117,7 +117,7 @@ augroup MyAutoCmd
   au!
   " 全角・行末スペース
   highlight WhitespaceEOL ctermbg=red guibg=red
-  au BufRead,BufNew,WinEnter * match WhitespaceEOL /\(　\|\s\+$\)/
+  au BufRead,BufNew,WinEnter * match WhitespaceEOL /\(\%u3000\|\s\+$\)/
 
   au FileType go setlocal sw=4 noexpandtab ts=4
   au BufNewFile,BufReadPost *.mt,*.tt,*.tx set filetype=html
