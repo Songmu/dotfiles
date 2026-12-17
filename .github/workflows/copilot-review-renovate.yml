@@ -17,14 +17,14 @@ jobs:
       github.event.pull_request.user.login == 'renovate[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     permissions: {}
     steps:
       - name: Request Copilot code review
         env:
           GH_TOKEN: ${{ secrets.COPILOT_REVIEW_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          MAX_ATTEMPTS: 20
+          MAX_ATTEMPTS: 60
           RETRY_INTERVAL: 30
         run: |
           for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
