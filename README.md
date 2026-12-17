@@ -97,6 +97,8 @@ make maint
 `brew upgrade` upgrades installed Homebrew packages, not just packages declared
 by this repository. Dependency revisions are pinned in Git: Renovate proposes
 updates for Vim and Zsh plugins and the mise-managed repositories, while
-Dependabot proposes updates for the zplug submodule. Review those pull requests
-using the upstream-diff guidance in [REVIEW.md](REVIEW.md); after merging an
+Dependabot proposes updates for the zplug submodule. Both wait for new upstream
+revisions to age before proposing them (one day for Renovate, Dependabot's
+default three days for the submodule). Review those pull requests using the
+upstream-diff and provenance guidance in [REVIEW.md](REVIEW.md); after merging an
 update, pull the changes and run `make setup` or `make maint` to apply them.
