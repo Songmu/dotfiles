@@ -13,16 +13,15 @@ jobs:
       github.event.pull_request.user.login == 'renovate[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    permissions:
-      pull-requests: write
+    permissions: {}
     steps:
       - name: Request Copilot code review
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.COPILOT_REVIEW_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           status=$(curl --silent --show-error \
-            --output /dev/null \
+            --output response.json \
             --write-out '%{http_code}' \
             --request POST \
             --header "Accept: application/vnd.github+json" \
@@ -33,5 +32,9 @@ jobs:
           case "$status" in
             201) echo "Copilot code review requested." ;;
             409) echo "A Copilot code review is already pending." ;;
-            *) echo "Copilot code review request failed with HTTP ${status}." >&2; exit 1 ;;
+            *)
+              echo "Copilot code review request failed with HTTP ${status}." >&2
+              cat response.json >&2
+              exit 1
+              ;;
           esac
