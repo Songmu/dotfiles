@@ -10,18 +10,19 @@ Git and Make are not already available:
 xcode-select --install
 ```
 
-Clone the repository with its zplug submodule, then create the initial links.
-This first linking step does not require mise:
+Install [Homebrew](https://brew.sh/), follow its instructions to make `brew`
+available in the current shell, and install `ghq`. Before the first clone, set
+`GHQ_ROOT` to the root you intend to use. The repository's
+[`.gitconfig`](.gitconfig) is not linked yet. Replace the example path below
+with your own, or omit the export if `ghq root` already returns the right path.
+If you choose a root different from the one in `.gitconfig`, keep `GHQ_ROOT`
+set across shell sessions so `ghq` can still find the checkout after setup.
 
 ```sh
-git clone --recurse-submodules https://github.com/Songmu/dotfiles.git ~/dev/src/github.com/Songmu/dotfiles
-cd ~/dev/src/github.com/Songmu/dotfiles
-./create_link.sh
-```
-
-Install Homebrew if it is not already installed, then run setup:
-
-```sh
+brew install ghq
+export GHQ_ROOT=~/path/to/repos
+ghq get https://github.com/Songmu/dotfiles.git
+cd "$(ghq root)/github.com/Songmu/dotfiles"
 make setup
 ```
 
@@ -30,11 +31,9 @@ installs mise with Homebrew if needed, and runs the mise bootstrap for the pinne
 vim-plug and Molokai repositories and managed dotfiles. It then installs the
 Zsh plugins declared in `.zsh/plugins.zsh`.
 
-The initial links make the shell configuration available before mise is
-installed. `make setup` repeats the link step safely and hands ongoing link
-management to mise. Existing paths are not overwritten by `create_link.sh`;
-mise reports conflicts rather than silently replacing regular files or
-directories.
+To create just the initial links, run `./create_link.sh` from the checkout.
+It does not require mise and skips existing paths. For ongoing link management,
+mise reports conflicts rather than silently replacing regular files or directories.
 
 Git operations against this public repository and its public dependencies use
 HTTPS. Set up GitHub authentication separately if you need to push. Before
@@ -64,14 +63,15 @@ unmanaged files are left alone. mise also manages the top-level dotfile links
 and the pinned vim-plug and Molokai repositories.
 
 If Vim plugins or other local state are currently stored in the repository's
-ignored `.vim` paths, move them into the new Vim directory after bootstrapping:
+ignored `.vim` paths, copy them after bootstrapping. Only do this once
+`~/.vim` is a real directory and the destination paths do not already exist:
 
 ```sh
-if [ -d .vim/plugged ]; then mv .vim/plugged ~/.vim/; fi
-if [ -f .vim/.netrwhist ]; then mv .vim/.netrwhist ~/.vim/; fi
+if [ -d .vim/plugged ]; then cp -Rp .vim/plugged ~/.vim/plugged; fi
+if [ -f .vim/.netrwhist ]; then cp -p .vim/.netrwhist ~/.vim/.netrwhist; fi
 ```
 
-Alternatively, omit the move and reinstall Vim plugins with `:PlugInstall`.
+Alternatively, reinstall Vim plugins with `:PlugInstall`.
 Check the result with:
 
 ```sh
