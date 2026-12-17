@@ -1,4 +1,4 @@
-name: Copilot review for Renovate PRs
+name: Copilot review for Dependabot PRs
 
 on:
   pull_request:
@@ -14,7 +14,8 @@ concurrency:
 jobs:
   request-review:
     if: >-
-      github.event.pull_request.user.login == 'renovate[bot]' &&
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -27,6 +28,11 @@ jobs:
           MAX_ATTEMPTS: 60
           RETRY_INTERVAL: 30
         run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::Set COPILOT_REVIEW_TOKEN in the repository's Dependabot secrets."
+            exit 1
+          fi
+
           for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
             gh api --include --method POST \
               --header "X-GitHub-Api-Version: 2026-03-10" \

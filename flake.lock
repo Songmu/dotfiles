@@ -1,0 +1,550 @@
+{
+  "nodes": {
+    "asyncomplete": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1760788069,
+        "narHash": "sha256-pRu6Kl91pwrvE5I/psq5TM16ZZRTfjaIRVWIObj52r0=",
+        "owner": "prabirshrestha",
+        "repo": "asyncomplete.vim",
+        "rev": "17b654a87a834d4e835fb7467e562b4421ad9310",
+        "type": "github"
+      },
+      "original": {
+        "owner": "prabirshrestha",
+        "ref": "master",
+        "repo": "asyncomplete.vim",
+        "type": "github"
+      }
+    },
+    "asyncomplete-lsp": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1787646723,
+        "narHash": "sha256-EwRkxP37vDs+0yXTjVQJh4mwmmSA+yUj1QcCxngD/yQ=",
+        "owner": "prabirshrestha",
+        "repo": "asyncomplete-lsp.vim",
+        "rev": "7cf65e7661a6047f02bd1848ad30581d040896e5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "prabirshrestha",
+        "ref": "master",
+        "repo": "asyncomplete-lsp.vim",
+        "type": "github"
+      }
+    },
+    "cdd": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1422099181,
+        "narHash": "sha256-+XpQRe5cEBDdLK9uA/hIGsgflo4SWRvoKhTwU443d84=",
+        "owner": "m4i",
+        "repo": "cdd",
+        "rev": "82cc4cd4b63c1e451e1e06baa0074e12d74dc276",
+        "type": "github"
+      },
+      "original": {
+        "owner": "m4i",
+        "ref": "master",
+        "repo": "cdd",
+        "type": "github"
+      }
+    },
+    "copilot": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1767991757,
+        "narHash": "sha256-McrihGscbvt2lqHil3NxHUfgx/IAFDf7tdbBkv4vTK4=",
+        "owner": "github",
+        "repo": "copilot.vim",
+        "rev": "a12fd5672110c8aa7e3c8419e28c96943ca179be",
+        "type": "github"
+      },
+      "original": {
+        "owner": "github",
+        "ref": "release",
+        "repo": "copilot.vim",
+        "type": "github"
+      }
+    },
+    "ctrlp": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1785001057,
+        "narHash": "sha256-FSyU/Gzwem0IsZp76SE+d1C08UEVYcNxViFgJiq9eqc=",
+        "owner": "ctrlpvim",
+        "repo": "ctrlp.vim",
+        "rev": "0065942ef13ce28293e2b26cb622d035da050b44",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ctrlpvim",
+        "ref": "master",
+        "repo": "ctrlp.vim",
+        "type": "github"
+      }
+    },
+    "ctrlp-ghq": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1621769820,
+        "narHash": "sha256-5FCFH0Snd+lwtvzZT8xM/Hrbt6TNziE/TQzY7DFa8nI=",
+        "owner": "mattn",
+        "repo": "ctrlp-ghq",
+        "rev": "39411f9c912a26d2f137e1671f02c066e9ddab42",
+        "type": "github"
+      },
+      "original": {
+        "owner": "mattn",
+        "ref": "master",
+        "repo": "ctrlp-ghq",
+        "type": "github"
+      }
+    },
+    "ctrlp-matchfuzzy": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1720016463,
+        "narHash": "sha256-QlcZIzBtd8Gvf4p8sotDpICgwsyfvHbmE9ElL4k1Sss=",
+        "owner": "mattn",
+        "repo": "ctrlp-matchfuzzy",
+        "rev": "b4fe157bfbc6c5dd23870ba1f865739c4482e651",
+        "type": "github"
+      },
+      "original": {
+        "owner": "mattn",
+        "ref": "master",
+        "repo": "ctrlp-matchfuzzy",
+        "type": "github"
+      }
+    },
+    "ghpr-blame": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1613036880,
+        "narHash": "sha256-Br9ihyim2K56kFL2y1n6EJ2YA7m3KQ/eoCQwLpO8Ni0=",
+        "owner": "rhysd",
+        "repo": "ghpr-blame.vim",
+        "rev": "594888ca0b0bdf8b859ced0413b765113942cf2e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rhysd",
+        "ref": "master",
+        "repo": "ghpr-blame.vim",
+        "type": "github"
+      }
+    },
+    "golang-template": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1427918081,
+        "narHash": "sha256-PBoDuWg1WNtATjOZYT7J4WoCfWquWvRUcM65S3bjU7A=",
+        "owner": "ddollar",
+        "repo": "golang-template.vim",
+        "rev": "c1397ada5c7436fc9a7552114125c8632ba26f60",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ddollar",
+        "ref": "master",
+        "repo": "golang-template.vim",
+        "type": "github"
+      }
+    },
+    "lightline": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1791242507,
+        "narHash": "sha256-G3VLI8BQ1wVw1qkuiT72RrvDMSZ4v2Xhn5lgSLdD1IU=",
+        "owner": "itchyny",
+        "repo": "lightline.vim",
+        "rev": "255f61db1a4cc36ee11eb479261d6bc471ed0819",
+        "type": "github"
+      },
+      "original": {
+        "owner": "itchyny",
+        "ref": "master",
+        "repo": "lightline.vim",
+        "type": "github"
+      }
+    },
+    "molokai": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1447244265,
+        "narHash": "sha256-OgzU7vm046T9gmxmqO3sRKCH0E9QAheYGoT7WbL8Ot4=",
+        "owner": "tomasr",
+        "repo": "molokai",
+        "rev": "c67bdfcdb31415aa0ade7f8c003261700a885476",
+        "type": "github"
+      },
+      "original": {
+        "owner": "tomasr",
+        "ref": "master",
+        "repo": "molokai",
+        "type": "github"
+      }
+    },
+    "open-browser": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1665248470,
+        "narHash": "sha256-9QZgTv8W0BFlF0lsH1BPPAzjD6iXWXHXZf2zpouQH2s=",
+        "owner": "tyru",
+        "repo": "open-browser.vim",
+        "rev": "7d4c1d8198e889d513a030b5a83faa07606bac27",
+        "type": "github"
+      },
+      "original": {
+        "owner": "tyru",
+        "ref": "master",
+        "repo": "open-browser.vim",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "asyncomplete": "asyncomplete",
+        "asyncomplete-lsp": "asyncomplete-lsp",
+        "cdd": "cdd",
+        "copilot": "copilot",
+        "ctrlp": "ctrlp",
+        "ctrlp-ghq": "ctrlp-ghq",
+        "ctrlp-matchfuzzy": "ctrlp-matchfuzzy",
+        "ghpr-blame": "ghpr-blame",
+        "golang-template": "golang-template",
+        "lightline": "lightline",
+        "molokai": "molokai",
+        "open-browser": "open-browser",
+        "sonictemplate-vim": "sonictemplate-vim",
+        "vim-dirvish": "vim-dirvish",
+        "vim-fugitive": "vim-fugitive",
+        "vim-jsx-pretty": "vim-jsx-pretty",
+        "vim-lsp": "vim-lsp",
+        "vim-lsp-settings": "vim-lsp-settings",
+        "vim-plug": "vim-plug",
+        "vim-ref": "vim-ref",
+        "vim-ref-godoc": "vim-ref-godoc",
+        "vim-rooter": "vim-rooter",
+        "vim-styled-components": "vim-styled-components",
+        "vimdoc-ja": "vimdoc-ja",
+        "zplug": "zplug",
+        "zsh-256color": "zsh-256color",
+        "zsh-async": "zsh-async",
+        "zsh-autosuggestions": "zsh-autosuggestions",
+        "zsh-completions": "zsh-completions",
+        "zsh-syntax-highlighting": "zsh-syntax-highlighting"
+      }
+    },
+    "sonictemplate-vim": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1775661618,
+        "narHash": "sha256-QhKWAyCFp1XWn8/kMPPjHahPeL7bkgsI5l3XofhKhCg=",
+        "owner": "mattn",
+        "repo": "sonictemplate-vim",
+        "rev": "050450414ca69885df7c26936821d74678ff4904",
+        "type": "github"
+      },
+      "original": {
+        "owner": "mattn",
+        "ref": "master",
+        "repo": "sonictemplate-vim",
+        "type": "github"
+      }
+    },
+    "vim-dirvish": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795547631,
+        "narHash": "sha256-3toIF/acOD2ZSdKLpqtAV6/ewpiBcgQg45HT+TjVRec=",
+        "owner": "justinmk",
+        "repo": "vim-dirvish",
+        "rev": "a92cb792b0246e757c5c1e86acee054d670a206d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "justinmk",
+        "ref": "master",
+        "repo": "vim-dirvish",
+        "type": "github"
+      }
+    },
+    "vim-fugitive": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1772910953,
+        "narHash": "sha256-vXSOXq3Tj5g0jUwQEZ0RRlon1OEX+jv1dgofUl4QcQg=",
+        "owner": "tpope",
+        "repo": "vim-fugitive",
+        "rev": "3b753cf8c6a4dcde6edee8827d464ba9b8c4a6f0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "tpope",
+        "ref": "master",
+        "repo": "vim-fugitive",
+        "type": "github"
+      }
+    },
+    "vim-jsx-pretty": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1610437872,
+        "narHash": "sha256-6K75uLhqEyH325Wd/xN6JmCw/6vWGRBDKpiF5bY0p5k=",
+        "owner": "maxmellon",
+        "repo": "vim-jsx-pretty",
+        "rev": "6989f1663cc03d7da72b5ef1c03f87e6ddb70b41",
+        "type": "github"
+      },
+      "original": {
+        "owner": "maxmellon",
+        "ref": "master",
+        "repo": "vim-jsx-pretty",
+        "type": "github"
+      }
+    },
+    "vim-lsp": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795884219,
+        "narHash": "sha256-WDTgG9i1j4k1YBnuwg+qC1FoEWH6b51QTQ0IMET/l4o=",
+        "owner": "prabirshrestha",
+        "repo": "vim-lsp",
+        "rev": "faded7c4f3715556864db4d52c95696eaa88d07f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "prabirshrestha",
+        "ref": "master",
+        "repo": "vim-lsp",
+        "type": "github"
+      }
+    },
+    "vim-lsp-settings": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797293440,
+        "narHash": "sha256-u1BgpcF4jSA0lFUaSSf01MQj9b5VUQdej39OmTLRno0=",
+        "owner": "mattn",
+        "repo": "vim-lsp-settings",
+        "rev": "84209397f6d47b2939ec1192202591e779b0165a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "mattn",
+        "ref": "master",
+        "repo": "vim-lsp-settings",
+        "type": "github"
+      }
+    },
+    "vim-plug": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794049623,
+        "narHash": "sha256-BMeLUcGJtP25/W96lSUFAot68zqdv+jiKnmcJguUrOI=",
+        "owner": "junegunn",
+        "repo": "vim-plug",
+        "rev": "4c4e56b5f7384369927a075804b6a17de7644edd",
+        "type": "github"
+      },
+      "original": {
+        "owner": "junegunn",
+        "ref": "master",
+        "repo": "vim-plug",
+        "type": "github"
+      }
+    },
+    "vim-ref": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1615865451,
+        "narHash": "sha256-9rLTYwsX5Hlv2S0MCCnoWawUR4iEYN8Izy9y/btscp4=",
+        "owner": "thinca",
+        "repo": "vim-ref",
+        "rev": "c452d2ce084a972c5af03827519aada799fd0b06",
+        "type": "github"
+      },
+      "original": {
+        "owner": "thinca",
+        "ref": "master",
+        "repo": "vim-ref",
+        "type": "github"
+      }
+    },
+    "vim-ref-godoc": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1651939484,
+        "narHash": "sha256-fJdi9sqnWId/943loB6g256BPnMPMEYerIhp3jD/k+U=",
+        "owner": "obcat",
+        "repo": "vim-ref-godoc",
+        "rev": "388408dc61641fa2e006dd26a7e48874b17dc8ad",
+        "type": "github"
+      },
+      "original": {
+        "owner": "obcat",
+        "ref": "main",
+        "repo": "vim-ref-godoc",
+        "type": "github"
+      }
+    },
+    "vim-rooter": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1727254127,
+        "narHash": "sha256-JrpYcQ/mJQQUvDdsYlaaep6J6/irDIrCAb8W49JHqzk=",
+        "owner": "airblade",
+        "repo": "vim-rooter",
+        "rev": "51402fb77c4d6ae94994e37dc7ca13bec8f4afcc",
+        "type": "github"
+      },
+      "original": {
+        "owner": "airblade",
+        "ref": "master",
+        "repo": "vim-rooter",
+        "type": "github"
+      }
+    },
+    "vim-styled-components": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1616055031,
+        "narHash": "sha256-cvb3BVuPV9npFSWJqc9z//a8uFjB5YyMH8qiwpcmA2c=",
+        "owner": "styled-components",
+        "repo": "vim-styled-components",
+        "rev": "75e178916fc3e61385350933a23055927f5f60b7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "styled-components",
+        "ref": "main",
+        "repo": "vim-styled-components",
+        "type": "github"
+      }
+    },
+    "vimdoc-ja": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794156084,
+        "narHash": "sha256-SoIUKGPABEjpbysr7Ur0Y/bwQ2xY3UA+cPwBuQsq57M=",
+        "owner": "vim-jp",
+        "repo": "vimdoc-ja",
+        "rev": "23bb2bcc8b4fdb90c126a01967fc29e22b516bbd",
+        "type": "github"
+      },
+      "original": {
+        "owner": "vim-jp",
+        "ref": "master",
+        "repo": "vimdoc-ja",
+        "type": "github"
+      }
+    },
+    "zplug": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1772617087,
+        "narHash": "sha256-Z2iTEquwUKdK/j9DMaSw6uB8soilOUPhVUD2eweEbH8=",
+        "owner": "zplug",
+        "repo": "zplug",
+        "rev": "cc6906ea7ea18a5058e8b4862d4086148434ddde",
+        "type": "github"
+      },
+      "original": {
+        "owner": "zplug",
+        "ref": "main",
+        "repo": "zplug",
+        "type": "github"
+      }
+    },
+    "zsh-256color": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1663105634,
+        "narHash": "sha256-P/pbpDJmsMSZkNi5GjVTDy7R+OxaIVZhb/bEnYQlaLo=",
+        "owner": "chrissicool",
+        "repo": "zsh-256color",
+        "rev": "559fee48bb74b75cec8b9887f8f3e046f01d5d8f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "chrissicool",
+        "ref": "master",
+        "repo": "zsh-256color",
+        "type": "github"
+      }
+    },
+    "zsh-async": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1672955751,
+        "narHash": "sha256-mkTmgSnfoZlTaOPhw0Y0yG1BkZv+oTo/eEisZZTN5nM=",
+        "owner": "mafredri",
+        "repo": "zsh-async",
+        "rev": "ee1d11b68c38dec24c22b1c51a45e8a815a79756",
+        "type": "github"
+      },
+      "original": {
+        "owner": "mafredri",
+        "ref": "main",
+        "repo": "zsh-async",
+        "type": "github"
+      }
+    },
+    "zsh-autosuggestions": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1750781703,
+        "narHash": "sha256-KmkXgK1J6iAyb1FtF/gOa0adUnh1pgFsgQOUnNngBaE=",
+        "owner": "zsh-users",
+        "repo": "zsh-autosuggestions",
+        "rev": "85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "zsh-users",
+        "ref": "master",
+        "repo": "zsh-autosuggestions",
+        "type": "github"
+      }
+    },
+    "zsh-completions": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797240589,
+        "narHash": "sha256-A3Un7rG7bgui/RO+JLfeYudClXFvp/vI22lPWEk7GYU=",
+        "owner": "zsh-users",
+        "repo": "zsh-completions",
+        "rev": "496e684ffa1bc6bb7f89aada79943a40f10b2a00",
+        "type": "github"
+      },
+      "original": {
+        "owner": "zsh-users",
+        "ref": "master",
+        "repo": "zsh-completions",
+        "type": "github"
+      }
+    },
+    "zsh-syntax-highlighting": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797062965,
+        "narHash": "sha256-PZpGR5kP5SBBnhKEzxtjEA2jWM8xUAGURkyoommG9J4=",
+        "owner": "zsh-users",
+        "repo": "zsh-syntax-highlighting",
+        "rev": "0c549153c86faeac6078497c9c34a4abb11da001",
+        "type": "github"
+      },
+      "original": {
+        "owner": "zsh-users",
+        "ref": "master",
+        "repo": "zsh-syntax-highlighting",
+        "type": "github"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

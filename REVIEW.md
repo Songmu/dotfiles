@@ -2,12 +2,11 @@
 
 ## Vim and Zsh dependency updates
 
-Review the upstream changes, not just the changed pin, for updates to:
+Review the upstream changes, not just the changed pin, for updates to
+`flake.lock`. `flake.nix` declares the repository and tracked ref for every
+Vim and Zsh plugin, including vim-plug, zplug, and Molokai.
 
-- Vim plugins in `.vimrc`, or vim-plug and Molokai in `mise.toml`.
-- Zsh plugins in `.zsh/plugins.zsh`, or zplug itself (`.zplug` gitlink; upstream URL in `.gitmodules`).
-
-1. Read the base and head revisions to identify the upstream repository and the old and new full commit SHAs. Flag unexpected repository or tracked-branch changes, and verify pins against their declared release tag or tracked branch when applicable. Check any comparison link in the PR against these values before using it.
+1. Follow `nodes.root.inputs` to the updated lockfile node in the base and head revisions. Read `locked.owner`, `locked.repo`, and `locked.rev` to identify the upstream repository and full commit SHAs. Flag unexpected repository or tracked-branch changes, and verify pins against their declared release tag or tracked branch when applicable. Check any comparison link in the PR against these values before using it.
 2. Check the provenance of the update using public, read-only GitHub data. Report only concrete signals, with links:
    - The upstream repository's canonical `owner/repo` differs from the pin (transfer or rename), or the repository was archived or changed its default branch.
    - The old commit is no longer an ancestor of the tracked branch (force-push or rewritten history), or a release tag now points to a different commit.

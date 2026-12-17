@@ -18,6 +18,9 @@ with your own, or omit the export if `ghq root` already returns the right path.
 If you choose a root different from the one in `.gitconfig`, keep `GHQ_ROOT`
 set across shell sessions so `ghq` can still find the checkout after setup.
 
+Install [Nix](https://nixos.org/download/) and make sure `nix --version` works
+in the current shell. Only the Vim and Zsh plugin sources use Nix.
+
 ```sh
 brew install ghq
 export GHQ_ROOT=~/path/to/repos
@@ -29,12 +32,13 @@ make
 `make` (the `bootstrap` target) brings the machine to the state declared in this
 repository and is safe to run repeatedly. It installs missing packages from
 [Brewfile](Brewfile), including mise, with `brew bundle install --no-upgrade`,
-then runs `mise bootstrap`. mise applies the pinned vim-plug and Molokai
-repositories and the dotfile links, installs tools from the linked
-[global mise config](.config/mise/config.toml), then runs the `bootstrap` task in
-[`mise.toml`](mise.toml), which checks out the zplug submodule and syncs the Zsh
-and Vim plugins to their pinned commits. mise reports conflicts rather than
-silently replacing existing regular files or directories.
+then runs `mise bootstrap`. mise applies the dotfile links, installs tools from
+the linked [global mise config](.config/mise/config.toml), then uses
+[`flake.lock`](flake.lock) to install the Vim and Zsh plugin configurations
+under `~/.local/share/dotfiles-plugins`. These links keep the plugin sources
+alive across Nix garbage collection. vim-plug and zplug still load the plugins,
+but use local, read-only Nix store directories instead of cloning them.
+mise reports conflicts rather than silently replacing existing files or directories.
 
 Git operations against this public repository and its public dependencies use
 HTTPS. Set up GitHub authentication separately if you need to push. Before
@@ -42,51 +46,17 @@ committing, also configure the SSH signing key expected by `.gitconfig`.
 
 ## Migrate an existing setup
 
-Pull the latest repository changes and make sure its submodules are initialized:
+Install Nix, pull the latest changes, and run `make`. The old `~/.zplug` link,
+the checkout's `.zplug` directory, `~/.vim/plugged`, and the old vim-plug and
+Molokai clones under `~/.local/share` are no longer used for plugin loading.
+Back up any custom entries in `~/.zplug/packages.zsh` or other local state
+before removing old paths. Move custom Zsh setup to `~/.zshrc.local`.
 
-```sh
-git pull
-git submodule update --init --checkout
-```
-
-Back up any local Vim state first. If `~/.config/mise/config.toml` is already
-a regular file, move it out of the way before running `make` so mise can
-link the repository's version. Keep any machine-specific settings in
-`~/.config/mise/config.local.toml`.
-
-Then apply the Brewfile and mise configuration:
-
-```sh
-make
-```
-
-This changes `~/.vim` from a link to the repository directory into a real
-directory containing links to Git-tracked Vim files. `manifest = "git"` means
-mise links only files in Git's index, matching `git ls-files`; ignored local
-state such as `.vim/plugged` is not linked. The same applies to
-`~/.config/ghostty`; other files in `~/.config` are linked individually, so
-unmanaged files are left alone. mise also manages the top-level dotfile links
-and the pinned vim-plug and Molokai repositories.
-
-If Vim plugins or other local state are currently stored in the repository's
-ignored `.vim` paths, copy them after bootstrapping. Only do this once
-`~/.vim` is a real directory and the destination paths do not already exist:
-
-```sh
-if [ -d .vim/plugged ]; then cp -Rp .vim/plugged ~/.vim/plugged; fi
-if [ -f .vim/.netrwhist ]; then cp -p .vim/.netrwhist ~/.vim/.netrwhist; fi
-```
-
-Alternatively, reinstall Vim plugins with `:PlugInstall`.
-Check the result with:
-
-```sh
-mise dot status
-```
-
-Links left over from older configurations whose source files have been removed
-are not automatically adopted by mise. Inspect and remove obsolete broken links
-manually; `mise dot apply --prune` only prunes entries mise has recorded.
+If upgrading from a setup that still links `~/.vim` to the checkout, back up
+ignored state such as `.vim/.netrwhist` first, then restore it once `~/.vim` is
+a real directory. mise only links Git-tracked files under `.vim` and `.config`;
+use `mise dot status` to inspect links. `mise dot apply --prune` only removes
+obsolete links that mise has recorded. Inspect other obsolete links manually.
 
 ## Routine updates
 
@@ -102,10 +72,23 @@ upgrades installed Homebrew packages, not just packages declared by this
 repository. Global mise tools use `latest`; pin a version in a project's
 `mise.toml` when it needs to match CI or be reproducible.
 
-Vim and Zsh dependency revisions are pinned in Git: Renovate proposes
-updates for Vim and Zsh plugins and the mise-managed repositories, while
-Dependabot proposes updates for the zplug submodule. Both wait for new upstream
-revisions to age before proposing them (one day for Renovate, Dependabot's
-default three days for the submodule). Review those pull requests using the
-upstream-diff and provenance guidance in [REVIEW.md](REVIEW.md); after merging an
-update, pull the changes and run `make` to apply them.
+Dependabot proposes weekly Nix flake and GitHub Actions updates. Review
+`flake.lock` updates using [REVIEW.md](REVIEW.md); after merging, pull and run
+`make` to apply the new commits. For a manual plugin update, run
+`nix --extra-experimental-features 'nix-command flakes' flake update <input>`
+and review the lockfile diff before applying it.
+
+## Repository setup for dependency reviews
+
+Save `COPILOT_REVIEW_TOKEN` under **Settings → Secrets and variables →
+Dependabot**, not just under Actions. Use a fine-grained token from a
+Copilot-eligible account with access to this repository and **Pull requests:
+Read and write**. The workflow requests Copilot code review when Dependabot
+opens or updates a PR.
+
+Ensure the repository's dependency graph is enabled for the dependency-review
+workflow. Dependabot's Nix support covers version updates, not security
+updates, and GitHub's dependency graph does not scan `flake.lock`.
+A passing dependency-review check is not a substitute for inspecting the
+upstream changes to Nix inputs. Disable Renovate for this repository if it is
+still enabled externally.

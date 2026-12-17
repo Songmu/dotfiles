@@ -15,10 +15,7 @@ set fileformats=unix,dos,mac
 
 "色設定
 syntax on
-colorscheme molokai
 set t_Co=256
-highlight Comment ctermfg=102
-highlight Visual  ctermbg=236
 
 "タブの設定
 set softtabstop=-1
@@ -334,36 +331,27 @@ let g:rustfmt_emit_files = 1
 
 packadd editorconfig
 
-" vim-plug
-call plug#begin('~/.vim/plugged')
+let s:plugin_config = expand('~/.local/share/dotfiles-plugins/vim')
+if filereadable(s:plugin_config)
+  execute 'source' fnameescape(s:plugin_config)
+  for s:name in keys(g:plugs)
+    let s:help = expand('~/.local/share/dotfiles-plugins/vim-help/') . s:name
+    if isdirectory(s:help . '/doc')
+      execute 'set runtimepath+=' . escape(s:help, ' ,\')
+    endif
+  endfor
+  colorscheme molokai
+else
+  echohl WarningMsg
+  echomsg 'Vim plugins are not installed. Run `make bootstrap` in the dotfiles repository.'
+  echohl None
+endif
+highlight Comment ctermfg=102
+highlight Visual  ctermbg=236
 
-" The trailing comment tells Renovate which branch to track.
-Plug 'ctrlpvim/ctrlp.vim', { 'commit': '0065942ef13ce28293e2b26cb622d035da050b44' } " master
-Plug 'mattn/ctrlp-ghq', { 'commit': '39411f9c912a26d2f137e1671f02c066e9ddab42' } " master
-Plug 'thinca/vim-ref', { 'commit': 'c452d2ce084a972c5af03827519aada799fd0b06' } " master
-Plug 'tpope/vim-fugitive', { 'commit': '3b753cf8c6a4dcde6edee8827d464ba9b8c4a6f0' } " master
-Plug 'vim-jp/vimdoc-ja', { 'commit': '23bb2bcc8b4fdb90c126a01967fc29e22b516bbd' } " master
-Plug 'airblade/vim-rooter', { 'commit': '51402fb77c4d6ae94994e37dc7ca13bec8f4afcc' } " master
-Plug 'mattn/sonictemplate-vim', { 'commit': '050450414ca69885df7c26936821d74678ff4904' } " master
-Plug 'tyru/open-browser.vim', { 'commit': '7d4c1d8198e889d513a030b5a83faa07606bac27' } " master
-Plug 'justinmk/vim-dirvish', { 'commit': 'a92cb792b0246e757c5c1e86acee054d670a206d' } " master
-Plug 'itchyny/lightline.vim', { 'commit': '255f61db1a4cc36ee11eb479261d6bc471ed0819' } " master
-Plug 'rhysd/ghpr-blame.vim', { 'commit': '594888ca0b0bdf8b859ced0413b765113942cf2e' } " master
-Plug 'prabirshrestha/asyncomplete.vim', { 'commit': '17b654a87a834d4e835fb7467e562b4421ad9310' } " master
-Plug 'prabirshrestha/asyncomplete-lsp.vim', { 'commit': '7cf65e7661a6047f02bd1848ad30581d040896e5' } " master
-Plug 'prabirshrestha/vim-lsp', { 'commit': 'faded7c4f3715556864db4d52c95696eaa88d07f' } " master
-Plug 'mattn/vim-lsp-settings', { 'commit': '84209397f6d47b2939ec1192202591e779b0165a' } " master
-Plug 'obcat/vim-ref-godoc', { 'commit': '388408dc61641fa2e006dd26a7e48874b17dc8ad' } " main
-Plug 'mattn/ctrlp-matchfuzzy', { 'commit': 'b4fe157bfbc6c5dd23870ba1f865739c4482e651' } " master
-Plug 'github/copilot.vim', { 'commit': 'a12fd5672110c8aa7e3c8419e28c96943ca179be' } " release
-Plug 'maxmellon/vim-jsx-pretty', { 'commit': '6989f1663cc03d7da72b5ef1c03f87e6ddb70b41' } " master
-Plug 'styled-components/vim-styled-components', { 'commit': '75e178916fc3e61385350933a23055927f5f60b7' } " main
-Plug 'ddollar/golang-template.vim', { 'commit': 'c1397ada5c7436fc9a7552114125c8632ba26f60' } " master
-
-call plug#end()
 command! -nargs=0 -bar PlugUpgrade
   \ echohl WarningMsg
-  \ | echomsg 'PlugUpgrade is disabled. Run `make bootstrap` in the dotfiles repository to apply the pinned vim-plug version.'
+  \ | echomsg 'vim-plug is managed by Nix. Update flake.lock and run `make bootstrap` in the dotfiles repository.'
   \ | echohl None
 
 filetype plugin indent on
