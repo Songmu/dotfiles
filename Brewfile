@@ -14,6 +14,7 @@ brew "ripgrep"
 brew "tig"
 brew "tree"
 brew "vim"
+brew "w3m"
 
 brew "actionlint"
 brew "colima"
