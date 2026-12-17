@@ -30,7 +30,8 @@ make
 repository and is safe to run repeatedly. It installs missing packages from
 [Brewfile](Brewfile), including mise, with `brew bundle install --no-upgrade`,
 then runs `mise bootstrap`. mise applies the pinned vim-plug and Molokai
-repositories and the dotfile links, then runs the `bootstrap` task in
+repositories and the dotfile links, installs tools from the linked
+[global mise config](.config/mise/config.toml), then runs the `bootstrap` task in
 [`mise.toml`](mise.toml), which checks out the zplug submodule and syncs the Zsh
 and Vim plugins to their pinned commits. mise reports conflicts rather than
 silently replacing existing regular files or directories.
@@ -48,7 +49,12 @@ git pull
 git submodule update --init --checkout
 ```
 
-Back up any local Vim state first. Then apply the Brewfile and mise configuration:
+Back up any local Vim state first. If `~/.config/mise/config.toml` is already
+a regular file, move it out of the way before running `make` so mise can
+link the repository's version. Keep any machine-specific settings in
+`~/.config/mise/config.local.toml`.
+
+Then apply the Brewfile and mise configuration:
 
 ```sh
 make
@@ -93,7 +99,10 @@ make upgrade
 
 This runs `brew upgrade` and `mise upgrade`, then `make` again. `brew upgrade`
 upgrades installed Homebrew packages, not just packages declared by this
-repository. Dependency revisions are pinned in Git: Renovate proposes
+repository. Global mise tools use `latest`; pin a version in a project's
+`mise.toml` when it needs to match CI or be reproducible.
+
+Vim and Zsh dependency revisions are pinned in Git: Renovate proposes
 updates for Vim and Zsh plugins and the mise-managed repositories, while
 Dependabot proposes updates for the zplug submodule. Both wait for new upstream
 revisions to age before proposing them (one day for Renovate, Dependabot's
