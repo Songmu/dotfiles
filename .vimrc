@@ -113,7 +113,6 @@ let g:lsp_settings = {
 augroup MyAutoCmd
   au!
   " 全角・行末スペース
-  highlight WhitespaceEOL ctermbg=red guibg=red
   au BufRead,BufNew,WinEnter * match WhitespaceEOL /\(\%u3000\|\s\+$\)/
 
   au FileType go setlocal sw=4 noexpandtab ts=4
@@ -348,6 +347,7 @@ else
 endif
 highlight Comment ctermfg=102
 highlight Visual  ctermbg=236
+highlight WhitespaceEOL ctermbg=red guibg=red
 
 command! -nargs=0 -bar PlugUpgrade
   \ echohl WarningMsg

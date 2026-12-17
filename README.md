@@ -46,11 +46,19 @@ committing, also configure the SSH signing key expected by `.gitconfig`.
 
 ## Migrate an existing setup
 
-Install Nix, pull the latest changes, and run `make`. The old `~/.zplug` link,
-the checkout's `.zplug` directory, `~/.vim/plugged`, and the old vim-plug and
-Molokai clones under `~/.local/share` are no longer used for plugin loading.
-Back up any custom entries in `~/.zplug/packages.zsh` or other local state
-before removing old paths. Move custom Zsh setup to `~/.zshrc.local`.
+Install Nix, pull the latest changes, and run `make`. If
+`~/.vim/colors/molokai.vim` is a symlink to the old clone under
+`~/.local/share/molokai`, remove that symlink so it does not shadow the Nix
+version. Leave unrelated files and symlinks untouched.
+
+Back up any custom entries in `~/.zplug/packages.zsh` before removing the old
+zplug installation. For each additional remote plugin, add a non-flake input
+and a corresponding `zplug` declaration with `from:local` in `zshConfig` in
+[`flake.nix`](flake.nix), then run `nix flake lock` (with flakes enabled) and
+`make`. Add existing local plugin directories directly to `zshConfig`. Keep
+other local shell settings in `~/.zshrc.local`, which runs before zplug starts.
+The old `.zplug` directory, `~/.vim/plugged`, and the old vim-plug and Molokai
+clones under `~/.local/share` can be removed after backing up any local state.
 
 If upgrading from a setup that still links `~/.vim` to the checkout, back up
 ignored state such as `.vim/.netrwhist` first, then restore it once `~/.vim` is
@@ -80,11 +88,11 @@ and review the lockfile diff before applying it.
 
 ## Repository setup for dependency reviews
 
-Save `COPILOT_REVIEW_TOKEN` under **Settings → Secrets and variables →
-Dependabot**, not just under Actions. Use a fine-grained token from a
-Copilot-eligible account with access to this repository and **Pull requests:
-Read and write**. The workflow requests Copilot code review when Dependabot
-opens or updates a PR.
+Save `COPILOT_REVIEW_TOKEN` under both **Settings → Secrets and variables →
+Dependabot** and **Actions**. Use a fine-grained token from a Copilot-eligible
+account with access to this repository and **Pull requests: Read and write**.
+Dependabot-triggered runs use the Dependabot secret; maintainer-triggered
+updates to Dependabot PRs use the Actions secret.
 
 Ensure the repository's dependency graph is enabled for the dependency-review
 workflow. Dependabot's Nix support covers version updates, not security

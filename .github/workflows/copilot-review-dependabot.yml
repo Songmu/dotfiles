@@ -14,7 +14,6 @@ concurrency:
 jobs:
   request-review:
     if: >-
-      github.actor == 'dependabot[bot]' &&
       github.event.pull_request.user.login == 'dependabot[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
@@ -29,7 +28,7 @@ jobs:
           RETRY_INTERVAL: 30
         run: |
           if [[ -z "$GH_TOKEN" ]]; then
-            echo "::error::Set COPILOT_REVIEW_TOKEN in the repository's Dependabot secrets."
+            echo "::error::Set COPILOT_REVIEW_TOKEN in both the repository's Dependabot and Actions secrets."
             exit 1
           fi
 
