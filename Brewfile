@@ -1,5 +1,7 @@
 tap "songmu/tap", trusted: true
 
+cask "songmu/tap/octobiz"
+
 brew "bed"
 brew "direnv"
 brew "gh"
@@ -30,3 +32,4 @@ brew "songmu/tap/laminate"
 
 cask "copilot-cli"
 cask "ghostty"
+cask "font-moralerspace-hw"
