@@ -28,14 +28,11 @@ jobs:
           RETRY_INTERVAL: 30
         run: |
           for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
-            status=$(curl --silent --show-error \
-              --output response.json \
-              --write-out '%{http_code}' \
-              --request POST \
-              --header "Accept: application/vnd.github+json" \
-              --header "Authorization: Bearer ${GH_TOKEN}" \
+            gh api --include --method POST \
               --header "X-GitHub-Api-Version: 2026-03-10" \
-              "https://api.github.com/repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/copilot-code-review")
+              "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/copilot-code-review" \
+              > response.txt 2> error.txt || true
+            status=$(awk 'NR == 1 { print $2 }' response.txt)
 
             case "$status" in
               201)
@@ -50,12 +47,12 @@ jobs:
                 ;;
               *)
                 echo "Copilot code review request failed with HTTP ${status}." >&2
-                cat response.json >&2
+                cat response.txt error.txt >&2
                 exit 1
                 ;;
             esac
           done
 
           echo "Copilot code review could not be requested after ${MAX_ATTEMPTS} attempts." >&2
-          cat response.json >&2
+          cat response.txt error.txt >&2
           exit 1
