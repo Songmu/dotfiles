@@ -41,10 +41,8 @@ safe-outputs:
 
 # Review Dependabot updates
 
-This pull request from Dependabot updates pinned dependencies: Vim and Zsh plugin sources in `flake.lock`, GitHub Actions in `.github/workflows/actions.lock` and the workflows that use them, or both. Review it with the `dependency-update-review` skill, and follow the "Dependency updates" section of `REVIEW.md` in the workspace.
+This pull request from Dependabot updates pinned dependencies: Vim and Zsh plugin sources in `flake.lock`, GitHub Actions in `.github/workflows/actions.lock` and the workflows that use them, or both. Review it as the "Dependency updates" section of `REVIEW.md` in the workspace describes, with the `dependency-update-review` skill.
 
 You have no network access to GitHub, so a setup step has already collected the upstream context into `/tmp/gh-aw/dependency-review`; do not run the skill's script. `summary.json` there has one entry in `changes` per changed dependency with `ecosystem` (`nix` or `github-actions`), `name`, `status`, the `base` and `head` lock entries, `source_changed` (for Nix, the owner, repository, or tracked ref changed; for actions, the locked repository ID changed), and an `error` or `note` field when the data could not be collected. Its `upstream` object is the skill script's `summary.json` for that dependency, and `<ecosystem>/<name>/` is that script's `OUT_DIR` with `diff.patch` and `log.txt`. For actions, `/` in the name is replaced with `__`.
-
-The consuming project is this repository. `flake.nix` shows how each Vim and Zsh plugin is loaded; consider Vim startup and editor events, and Zsh startup, completions, key bindings, and hooks. For actions, check which workflows in `.github/workflows` use them and with what permissions and secrets.
 
 Submit one pull request review whose body is the report the skill describes, written in English. Use `REQUEST_CHANGES` when the overall level is 🔴 or 🟡, and `COMMENT` when it is 🔵 or 🟢.

@@ -4,8 +4,9 @@
 Usage: upstream-context.py [--ref REF] OUT_DIR OWNER/REPO OLD NEW
 
 Compares the GitHub repository OWNER/REPO between the OLD and NEW commits (any
-commit-ish; pass "-" as OLD for a new dependency or a changed source) and, when
-REF is given, against the branch or release tag the pin tracks. Clones the
+commit-ish, but prefer the pinned SHAs, because names resolve to where they point
+now; pass "-" as OLD for a new dependency or a changed source) and, when REF is
+given, against the branch or release tag the pin tracks. Clones the
 repository without blobs, records provenance signals, and writes
 OUT_DIR/summary.json, OUT_DIR/diff.patch, and OUT_DIR/log.txt. Requires git and
 an authenticated gh CLI. Upstream code is only read, never executed.
@@ -13,6 +14,7 @@ an authenticated gh CLI. Upstream code is only read, never executed.
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -101,8 +103,8 @@ def describe(owner, repo, ref, old_rev, new_rev, workdir, out):
     ref_kind = None
     ref_head = None
     if ref:
-        heads = git(clone, "ls-remote", "--heads", "origin", ref, check=False).stdout.split()
-        tags = git(clone, "ls-remote", "--tags", "origin", f"refs/tags/{ref}", f"refs/tags/{ref}^{{}}", check=False).stdout.split()
+        heads = git(clone, "ls-remote", "origin", f"refs/heads/{ref}", check=False).stdout.split()
+        tags = git(clone, "ls-remote", "origin", f"refs/tags/{ref}", f"refs/tags/{ref}^{{}}", check=False).stdout.split()
         if heads:
             ref_kind, ref_head = "branch", heads[0]
         elif tags:
@@ -155,6 +157,7 @@ def describe(owner, repo, ref, old_rev, new_rev, workdir, out):
 
     info["fast_forward"] = fast_forward
     info["commits"] = commits
+    info["verification_unavailable"] = sum(c["verification"] is None for c in commits)
     info["commit_count"] = len(commits)
     info["compare_url"] = f"https://github.com/{owner}/{repo}/compare/{old_rev}...{new_rev}"
     info["dates_out_of_order"] = commit_dates_in_order(clone, rng)
@@ -209,7 +212,9 @@ def main():
         sys.exit(f"upstream-context: {e}")
 
     info = {"input": {"repository": args.repository, "ref": args.ref, "old": args.old, "new": args.new},
-            "old_rev": old_rev, "new_rev": new_rev}
+            "old_rev": old_rev, "new_rev": new_rev,
+            "resolved_by_name": [name for name, rev in (("old", args.old), ("new", args.new))
+                                 if rev != "-" and not re.fullmatch(r"[0-9a-f]{40}", rev)]}
     info.update(describe(owner, repo, args.ref, old_rev, new_rev, workdir, args.out_dir))
     args.out_dir.mkdir(parents=True, exist_ok=True)
     (args.out_dir / "summary.json").write_text(json.dumps(info, indent=2) + "\n")
