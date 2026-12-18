@@ -1,7 +1,3 @@
-[bootstrap.repos]
-"~/.local/share/vim-plug" = { url = "https://github.com/junegunn/vim-plug.git", ref = "4c4e56b5f7384369927a075804b6a17de7644edd" } # 0.15.0
-"~/.local/share/molokai" = { url = "https://github.com/tomasr/molokai.git", ref = "c67bdfcdb31415aa0ade7f8c003261700a885476" } # master
-
 [dotfiles]
 "~/.bunfig.toml" = ".bunfig.toml"
 "~/.gitconfig" = ".gitconfig"
@@ -10,18 +6,25 @@
 "~/.vimrc" = ".vimrc"
 "~/.zshenv" = ".zshenv"
 "~/.zshrc" = ".zshrc"
-"~/.zsh" = ".zsh"
-"~/.zplug" = ".zplug"
 "~/.config" = { source = ".config", mode = "symlink-each", manifest = "git" }
 "~/.vim" = { source = ".vim", mode = "symlink-each", manifest = "git" }
-"~/.vim/autoload/plug.vim" = { source = "~/.local/share/vim-plug/plug.vim", depends = ["~/.vim"] }
-"~/.vim/colors/molokai.vim" = { source = "~/.local/share/molokai/colors/molokai.vim", depends = ["~/.vim"] }
 
 # Runs at the end of every `mise bootstrap`, so each step must be idempotent.
 [tasks.bootstrap]
-description = "Check out the zplug submodule and sync pinned Zsh and Vim plugins"
-run = [
-  "git submodule update --init --checkout",
-  "ZPLUG_LOADFILE=\"${ZPLUG_LOADFILE:-$HOME/.zsh/plugins.zsh}\" zsh -c 'source \"$HOME/.zplug/init.zsh\"; zplug check || zplug install; zplug update'",
-  "vim -Nu \"$HOME/.vimrc\" -i NONE -es +'PlugUpdate --sync' +qa </dev/null",
-]
+description = "Install the locked Vim and Zsh plugin configurations"
+run = '''
+set -eu
+plugin_dir="$HOME/.local/share/dotfiles-plugins"
+mkdir -p "$plugin_dir"
+for app in vim zsh; do
+  config=$(nix --extra-experimental-features 'nix-command flakes' eval --raw \
+    --no-update-lock-file ".#${app}Config")
+  if [ "$app" = vim ]; then
+    help_dir="$plugin_dir/vim-help"
+    mkdir -p "$help_dir"
+    DOTFILES_VIM_HELP="$help_dir" vim -Nu NONE -i NONE -n -es \
+      -S "$config" -S .vim/build-plugin-help.vim +qa </dev/null
+  fi
+  nix-store --realise --add-root "$plugin_dir/$app" --indirect "$config"
+done
+'''

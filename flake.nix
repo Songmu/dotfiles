@@ -1,0 +1,84 @@
+{
+  description = "Pinned Vim and Zsh plugin sources";
+
+  inputs = {
+    molokai = { url = "github:tomasr/molokai/master"; flake = false; };
+    ctrlp = { url = "github:ctrlpvim/ctrlp.vim/master"; flake = false; };
+    ctrlp-ghq = { url = "github:mattn/ctrlp-ghq/master"; flake = false; };
+    vim-ref = { url = "github:thinca/vim-ref/master"; flake = false; };
+    vim-fugitive = { url = "github:tpope/vim-fugitive/master"; flake = false; };
+    vimdoc-ja = { url = "github:vim-jp/vimdoc-ja/master"; flake = false; };
+    vim-rooter = { url = "github:airblade/vim-rooter/master"; flake = false; };
+    sonictemplate-vim = { url = "github:mattn/sonictemplate-vim/master"; flake = false; };
+    open-browser = { url = "github:tyru/open-browser.vim/master"; flake = false; };
+    vim-dirvish = { url = "github:justinmk/vim-dirvish/master"; flake = false; };
+    lightline = { url = "github:itchyny/lightline.vim/master"; flake = false; };
+    ghpr-blame = { url = "github:rhysd/ghpr-blame.vim/master"; flake = false; };
+    asyncomplete = { url = "github:prabirshrestha/asyncomplete.vim/master"; flake = false; };
+    asyncomplete-lsp = { url = "github:prabirshrestha/asyncomplete-lsp.vim/master"; flake = false; };
+    vim-lsp = { url = "github:prabirshrestha/vim-lsp/master"; flake = false; };
+    vim-lsp-settings = { url = "github:mattn/vim-lsp-settings/master"; flake = false; };
+    vim-ref-godoc = { url = "github:obcat/vim-ref-godoc/main"; flake = false; };
+    ctrlp-matchfuzzy = { url = "github:mattn/ctrlp-matchfuzzy/master"; flake = false; };
+    copilot = { url = "github:github/copilot.vim/release"; flake = false; };
+    vim-jsx-pretty = { url = "github:maxmellon/vim-jsx-pretty/master"; flake = false; };
+    vim-styled-components = { url = "github:styled-components/vim-styled-components/main"; flake = false; };
+    golang-template = { url = "github:ddollar/golang-template.vim/master"; flake = false; };
+
+    cdd = { url = "github:m4i/cdd/master"; flake = false; };
+    zsh-async = { url = "github:mafredri/zsh-async/main"; flake = false; };
+    zsh-syntax-highlighting = { url = "github:zsh-users/zsh-syntax-highlighting/master"; flake = false; };
+    zsh-autosuggestions = { url = "github:zsh-users/zsh-autosuggestions/master"; flake = false; };
+    zsh-completions = { url = "github:zsh-users/zsh-completions/master"; flake = false; };
+    zsh-256color = { url = "github:chrissicool/zsh-256color/master"; flake = false; };
+  };
+
+  outputs = inputs:
+    let
+      vimPlugins = [
+        "molokai"
+        "ctrlp"
+        "ctrlp-ghq"
+        "vim-ref"
+        "vim-fugitive"
+        "vimdoc-ja"
+        "vim-rooter"
+        "sonictemplate-vim"
+        "open-browser"
+        "vim-dirvish"
+        "lightline"
+        "ghpr-blame"
+        "asyncomplete"
+        "asyncomplete-lsp"
+        "vim-lsp"
+        "vim-lsp-settings"
+        "vim-ref-godoc"
+        "ctrlp-matchfuzzy"
+        "copilot"
+        "vim-jsx-pretty"
+        "vim-styled-components"
+        "golang-template"
+      ];
+    in
+    {
+      # Store files retain references to their plugin sources without a build or nixpkgs.
+      vimConfig = builtins.toFile "dotfiles-plugins.vim" (''
+        let g:dotfiles_vim_plugins = []
+      '' + builtins.concatStringsSep "" (map (name:
+        "call add(g:dotfiles_vim_plugins, ['${name}', '${inputs.${name}}'])\n"
+      ) vimPlugins));
+
+      zshConfig = builtins.toFile "dotfiles-plugins.zsh" ''
+        fpath+=('${inputs.zsh-completions}/src')
+        autoload -Uz compinit && compinit
+
+        source '${inputs.cdd}/cdd'
+        source '${inputs.zsh-async}/async.zsh'
+        source '${inputs.zsh-autosuggestions}/zsh-autosuggestions.zsh'
+        source '${inputs.zsh-256color}/zsh-256color.plugin.zsh'
+
+        # Load last so that it applies to the widgets defined above.
+        source '${inputs.zsh-syntax-highlighting}/zsh-syntax-highlighting.zsh'
+      '';
+    };
+}
