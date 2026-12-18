@@ -224,7 +224,6 @@
         "vim-jsx-pretty": "vim-jsx-pretty",
         "vim-lsp": "vim-lsp",
         "vim-lsp-settings": "vim-lsp-settings",
-        "vim-plug": "vim-plug",
         "vim-ref": "vim-ref",
         "vim-ref-godoc": "vim-ref-godoc",
         "vim-rooter": "vim-rooter",
@@ -337,23 +336,6 @@
         "owner": "mattn",
         "ref": "master",
         "repo": "vim-lsp-settings",
-        "type": "github"
-      }
-    },
-    "vim-plug": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1794049623,
-        "narHash": "sha256-BMeLUcGJtP25/W96lSUFAot68zqdv+jiKnmcJguUrOI=",
-        "owner": "junegunn",
-        "repo": "vim-plug",
-        "rev": "4c4e56b5f7384369927a075804b6a17de7644edd",
-        "type": "github"
-      },
-      "original": {
-        "owner": "junegunn",
-        "ref": "master",
-        "repo": "vim-plug",
         "type": "github"
       }
     },

@@ -2,7 +2,6 @@
   description = "Pinned Vim and Zsh plugin sources";
 
   inputs = {
-    vim-plug = { url = "github:junegunn/vim-plug/master"; flake = false; };
     molokai = { url = "github:tomasr/molokai/master"; flake = false; };
     ctrlp = { url = "github:ctrlpvim/ctrlp.vim/master"; flake = false; };
     ctrlp-ghq = { url = "github:mattn/ctrlp-ghq/master"; flake = false; };
@@ -65,11 +64,10 @@
     {
       # Store files retain references to their plugin sources without a build or nixpkgs.
       vimConfig = builtins.toFile "dotfiles-plugins.vim" (''
-        source ${inputs.vim-plug}/plug.vim
-        call plug#begin('~/.vim/plugged')
-      '' + builtins.concatStringsSep "\n" (map (name:
-        "Plug '${inputs.${name}}', { 'as': '${name}' }"
-      ) vimPlugins) + "\ncall plug#end()\n");
+        let g:dotfiles_vim_plugins = []
+      '' + builtins.concatStringsSep "" (map (name:
+        "call add(g:dotfiles_vim_plugins, ['${name}', '${inputs.${name}}'])\n"
+      ) vimPlugins));
 
       zshConfig = builtins.toFile "dotfiles-plugins.zsh" ''
         export ZPLUG_HOME="''${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/zplug"

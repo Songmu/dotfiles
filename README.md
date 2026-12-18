@@ -36,8 +36,9 @@ then runs `mise bootstrap`. mise applies the dotfile links, installs tools from
 the linked [global mise config](.config/mise/config.toml), then uses
 [`flake.lock`](flake.lock) to install the Vim and Zsh plugin configurations
 under `~/.local/share/dotfiles-plugins`. These links keep the plugin sources
-alive across Nix garbage collection. vim-plug and zplug still load the plugins,
-but use local, read-only Nix store directories instead of cloning them.
+alive across Nix garbage collection. Vim adds the plugins to `runtimepath`
+directly, and zplug loads the Zsh plugins, both from local, read-only Nix store
+directories instead of cloning them.
 mise reports conflicts rather than silently replacing existing files or directories.
 
 Git operations against this public repository and its public dependencies use
@@ -47,9 +48,10 @@ committing, also configure the SSH signing key expected by `.gitconfig`.
 ## Migrate an existing setup
 
 Install Nix, pull the latest changes, and run `make`. If
-`~/.vim/colors/molokai.vim` is a symlink to the old clone under
-`~/.local/share/molokai`, remove that symlink so it does not shadow the Nix
-version. Leave unrelated files and symlinks untouched.
+`~/.vim/colors/molokai.vim` or `~/.vim/autoload/plug.vim` is a symlink to an
+old clone under `~/.local/share`, remove it; Vim no longer uses vim-plug, and
+the old Molokai would shadow the Nix version. Leave unrelated files and
+symlinks untouched.
 
 Back up any custom entries in `~/.zplug/packages.zsh` before removing the old
 zplug installation. For each additional remote plugin, add a non-flake input

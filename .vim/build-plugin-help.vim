@@ -1,15 +1,15 @@
 let s:help_root = $DOTFILES_VIM_HELP
 
 try
-  for [s:name, s:plugin] in items(g:plugs)
-    let s:docs = glob(s:plugin.dir . 'doc/*.??[tx]', 0, 1)
+  for [s:name, s:dir] in g:dotfiles_vim_plugins
+    let s:docs = glob(s:dir . '/doc/*.??[tx]', 0, 1)
     let s:dest = s:help_root . '/' . s:name . '/doc'
     for s:old_doc in glob(s:dest . '/*', 0, 1)
       if delete(s:old_doc) != 0
         throw 'Cannot remove generated Vim help file: ' . s:old_doc
       endif
     endfor
-    if empty(s:docs) || filereadable(s:plugin.dir . 'doc/tags')
+    if empty(s:docs) || filereadable(s:dir . '/doc/tags')
       continue
     endif
     call mkdir(s:dest, 'p')

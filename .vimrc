@@ -333,12 +333,23 @@ packadd editorconfig
 let s:plugin_config = expand('~/.local/share/dotfiles-plugins/vim')
 if filereadable(s:plugin_config)
   execute 'source' fnameescape(s:plugin_config)
-  for s:name in keys(g:plugs)
+  " Like vim-plug: plugins go after ~/.vim, their after/ dirs before ~/.vim/after.
+  let s:dirs = []
+  let s:afters = []
+  for [s:name, s:dir] in g:dotfiles_vim_plugins
+    call add(s:dirs, escape(s:dir, '\,'))
+    if isdirectory(s:dir . '/after')
+      call add(s:afters, escape(s:dir . '/after', '\,'))
+    endif
     let s:help = expand('~/.local/share/dotfiles-plugins/vim-help/') . s:name
     if isdirectory(s:help . '/doc')
-      execute 'set runtimepath+=' . escape(s:help, ' ,\')
+      call add(s:dirs, escape(s:help, '\,'))
     endif
   endfor
+  let s:rtp = split(&runtimepath, '\\\@<!,')
+  " Reload ftdetect scripts from the plugins at `filetype plugin indent on`.
+  filetype off
+  let &runtimepath = join(s:rtp[:0] + s:dirs + s:rtp[1:-2] + s:afters + s:rtp[-1:], ',')
   colorscheme molokai
 else
   echohl WarningMsg
@@ -348,10 +359,5 @@ endif
 highlight Comment ctermfg=102
 highlight Visual  ctermbg=236
 highlight WhitespaceEOL ctermbg=red guibg=red
-
-command! -nargs=0 -bar PlugUpgrade
-  \ echohl WarningMsg
-  \ | echomsg 'vim-plug is managed by Nix. Update flake.lock and run `make bootstrap` in the dotfiles repository.'
-  \ | echohl None
 
 filetype plugin indent on

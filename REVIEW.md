@@ -5,7 +5,7 @@
 Review the upstream changes, not just the changed pin, for updates to
 `flake.lock`. A passing dependency-review check does not cover Nix flake
 inputs. `flake.nix` declares the repository and tracked ref for every
-Vim and Zsh plugin, including vim-plug, zplug, and Molokai.
+Vim and Zsh plugin, including zplug and Molokai.
 
 1. Follow `nodes.root.inputs` to the updated lockfile node in the base and head revisions. Read `locked.owner`, `locked.repo`, and `locked.rev` to identify the upstream repository and full commit SHAs. Flag unexpected repository or tracked-branch changes, and verify pins against their declared release tag or tracked branch when applicable. Check any comparison link in the PR against these values before using it.
 2. Check the provenance of the update using public, read-only GitHub data. Report only concrete signals, with links:
