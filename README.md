@@ -94,7 +94,7 @@ repository. Global mise tools use `latest`; pin a version in a project's
 `mise.toml` when it needs to match CI or be reproducible.
 
 Dependabot proposes weekly updates for Nix flake inputs and GitHub Actions,
-after a three-day cooldown. Copilot code review skips lockfiles, so the
+after a one-day cooldown. Copilot code review skips lockfiles, so the
 [dependabot-review](.github/workflows/dependabot-review.md) agentic workflow
 reviews the upstream changes with the
 [dependency-update-review](.agents/skills/dependency-update-review/SKILL.md)

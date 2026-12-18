@@ -4,6 +4,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 1
   - package-ecosystem: github-actions
     directory: /
     # gh-aw pins the actions in compiled workflows; update them with `gh aw upgrade`.
@@ -11,3 +13,5 @@ updates:
       - .github/workflows/*.lock.yml
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 1
