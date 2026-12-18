@@ -6,7 +6,6 @@
 "~/.vimrc" = ".vimrc"
 "~/.zshenv" = ".zshenv"
 "~/.zshrc" = ".zshrc"
-"~/.zsh" = ".zsh"
 "~/.config" = { source = ".config", mode = "symlink-each", manifest = "git" }
 "~/.vim" = { source = ".vim", mode = "symlink-each", manifest = "git" }
 

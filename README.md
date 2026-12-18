@@ -123,6 +123,7 @@ still links to the checkout.
    `FPATH`, which child shells inherit.
 4. Remove obsolete files and links, leaving unrelated ones untouched:
    - `~/.zplug`, a link to the removed submodule.
+   - `~/.zsh`, a link to the removed `.zsh` directory in the checkout.
    - `~/.vim/autoload/plug.vim` and `~/.vim/colors/molokai.vim`, if they link to
      old clones under `~/.local/share`. An old Molokai would shadow the Nix
      version.
