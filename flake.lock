@@ -409,11 +409,11 @@
     "vimdoc-ja": {
       "flake": false,
       "locked": {
-        "lastModified": 1794156084,
-        "narHash": "sha256-SoIUKGPABEjpbysr7Ur0Y/bwQ2xY3UA+cPwBuQsq57M=",
+        "lastModified": 1797501450,
+        "narHash": "sha256-G9zEN3vRz9VH4KD3nrPlA3JCtzDU4s1tsiOlP4CY1UI=",
         "owner": "vim-jp",
         "repo": "vimdoc-ja",
-        "rev": "23bb2bcc8b4fdb90c126a01967fc29e22b516bbd",
+        "rev": "ce6b8e31b06ece5d372e54829a70fd53500af6a0",
         "type": "github"
       },
       "original": {
