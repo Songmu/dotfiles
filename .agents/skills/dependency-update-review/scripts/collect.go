@@ -86,6 +86,12 @@ func runCollect(args []string) error {
 	if *outDir, err = filepath.Abs(*outDir); err != nil {
 		return err
 	}
+	// A reused directory must not mix earlier results with this run's.
+	for _, f := range []string{"summary.json", "diff.patch", "generated.patch", "log.txt"} {
+		if err := os.Remove(filepath.Join(*outDir, f)); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+	}
 	if err := describe(info, clone, owner, name, *ref, oldRev, newRev, *outDir); err != nil {
 		return err
 	}
@@ -125,15 +131,23 @@ func trackedRef(clone repo, ref string) (kind, commit string, info object) {
 	if ref == "" {
 		return "", "", info
 	}
+	errs := []string{}
+	lsRemote := func(patterns ...string) []string {
+		out, err := clone.git(append([]string{"ls-remote", "origin"}, patterns...)...)
+		if err != nil {
+			errs = append(errs, err.Error())
+		}
+		return strings.Fields(out)
+	}
 	branchOf := func(name string) string {
-		if f := strings.Fields(clone.out("ls-remote", "origin", "refs/heads/"+name)); len(f) > 0 {
+		if f := lsRemote("refs/heads/" + name); len(f) > 0 {
 			return f[0]
 		}
 		return ""
 	}
 	tagOf := func(name string) string {
 		// The peeled commit of an annotated tag is listed after the tag object.
-		f := strings.Fields(clone.out("ls-remote", "origin", "refs/tags/"+name, "refs/tags/"+name+"^{}"))
+		f := lsRemote("refs/tags/"+name, "refs/tags/"+name+"^{}")
 		if len(f) >= 2 {
 			return f[len(f)-2]
 		}
@@ -161,6 +175,9 @@ func trackedRef(clone repo, ref string) (kind, commit string, info object) {
 		clone.out("fetch", "--quiet", "origin", commit)
 	}
 	info["kind"], info["current_commit"] = nullable(kind), nullable(commit)
+	if len(errs) > 0 {
+		info["errors"] = errs
+	}
 	return kind, commit, info
 }
 
@@ -210,27 +227,32 @@ func describe(info object, clone repo, owner, name, ref, oldRev, newRev, outDir 
 	}
 	info["advisories"] = advisories(owner, name, isAction)
 
-	base := oldRev
+	base, history := oldRev, oldRev
+	var commits []object
 	if oldRev == "" {
+		// Without an old commit, check the new commit alone against the history before it.
 		base = emptyTree
 		info["baseline"] = "empty tree"
-	} else {
-		rng := oldRev + ".." + newRev
-		commits, err := commitsInRange(clone, oldRev, rng)
-		if err != nil {
+		history = strings.TrimSpace(clone.out("rev-parse", "--verify", "--quiet", newRev+"^"))
+		if commits, err = commitsInRange(clone, history, "-1", newRev); err != nil {
 			return err
 		}
-		addVerification(commits, owner, name, oldRev, newRev)
-		unavailable := 0
-		for _, c := range commits {
-			if c["verification"] == nil {
-				unavailable++
-			}
+	} else if commits, err = commitsInRange(clone, oldRev, oldRev+".."+newRev); err != nil {
+		return err
+	}
+	addVerification(commits, owner, name, oldRev, newRev, history)
+	unavailable := 0
+	for _, c := range commits {
+		if c["verification"] == nil {
+			unavailable++
 		}
+	}
+	info["commits"] = commits
+	info["verification_unavailable"] = unavailable
+	info["commit_count"] = len(commits)
+	if oldRev != "" {
+		rng := oldRev + ".." + newRev
 		info["fast_forward"] = isAncestor(clone, oldRev, newRev)
-		info["commits"] = commits
-		info["verification_unavailable"] = unavailable
-		info["commit_count"] = len(commits)
 		info["compare_url"] = fmt.Sprintf("https://github.com/%s/%s/compare/%s...%s", owner, name, oldRev, newRev)
 		if info["dates_out_of_order"], err = datesOutOfOrder(clone, rng); err != nil {
 			return err
@@ -340,15 +362,20 @@ func containingRefs(clone repo, rev string) any {
 	return found
 }
 
-func commitsInRange(clone repo, oldRev, rng string) ([]object, error) {
+// commitsInRange lists the commits selected by logArgs, marking authors and
+// committers that appear in the history of seenBase, if any.
+func commitsInRange(clone repo, seenBase string, logArgs ...string) ([]object, error) {
 	seen := map[string]map[string]bool{}
 	for _, field := range []string{"%ae", "%ce"} {
 		seen[field] = map[string]bool{}
-		for _, v := range strings.Split(clone.out("log", oldRev, "--format="+field), "\n") {
+		if seenBase == "" {
+			continue
+		}
+		for _, v := range strings.Split(clone.out("log", seenBase, "--format="+field), "\n") {
 			seen[field][v] = true
 		}
 	}
-	out, err := clone.git("log", "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%aI%x1f%cn%x1f%ce%x1f%cI%x1f%s", rng)
+	out, err := clone.git(append([]string{"log", "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%aI%x1f%cn%x1f%ce%x1f%cI%x1f%s"}, logArgs...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -370,23 +397,36 @@ func commitsInRange(clone repo, oldRev, rng string) ([]object, error) {
 	return commits, nil
 }
 
-func addVerification(commits []object, owner, name, oldRev, newRev string) {
+type apiCommit struct {
+	SHA    string `json:"sha"`
+	Commit struct {
+		Verification struct {
+			Verified bool   `json:"verified"`
+			Reason   string `json:"reason"`
+		} `json:"verification"`
+	} `json:"commit"`
+	Author *struct {
+		Login string `json:"login"`
+	} `json:"author"`
+}
+
+// addVerification adds GitHub's signature verification to commits, from the
+// compare API or, without an old commit, the API for the new commit. Unverified
+// commits get the author's verification record in the history of historyBase.
+func addVerification(commits []object, owner, name, oldRev, newRev, historyBase string) {
 	var compare struct {
-		Commits []struct {
-			SHA    string `json:"sha"`
-			Commit struct {
-				Verification struct {
-					Verified bool   `json:"verified"`
-					Reason   string `json:"reason"`
-				} `json:"verification"`
-			} `json:"commit"`
-			Author *struct {
-				Login string `json:"login"`
-			} `json:"author"`
-		} `json:"commits"`
+		Commits []apiCommit `json:"commits"`
 	}
-	path := fmt.Sprintf("repos/%s/%s/compare/%s...%s?per_page=%d", owner, name, oldRev, newRev, maxCompareCommits)
-	if len(commits) == 0 || ghAPI(path, &compare) != "" {
+	var msg string
+	if oldRev == "" {
+		var c apiCommit
+		if msg = ghAPI(fmt.Sprintf("repos/%s/%s/commits/%s", owner, name, newRev), &c); msg == "" {
+			compare.Commits = []apiCommit{c}
+		}
+	} else {
+		msg = ghAPI(fmt.Sprintf("repos/%s/%s/compare/%s...%s?per_page=%d", owner, name, oldRev, newRev, maxCompareCommits), &compare)
+	}
+	if len(commits) == 0 || msg != "" {
 		for _, c := range commits {
 			c["verification"] = nil
 		}
@@ -412,9 +452,9 @@ func addVerification(commits []object, owner, name, oldRev, newRev string) {
 			login = api.Author.Login
 		}
 		author["login"] = nullable(login)
-		if login != "" && !v.Verified {
+		if login != "" && !v.Verified && historyBase != "" {
 			if _, done := histories[login]; !done {
-				histories[login] = verificationHistory(owner, name, login, oldRev)
+				histories[login] = verificationHistory(owner, name, login, historyBase)
 			}
 			author["prior_verification"] = histories[login]
 		}

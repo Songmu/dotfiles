@@ -92,7 +92,8 @@ func newUpstream(t *testing.T) (clone repo, branch, tag string) {
 	up := dir + "/up"
 	sh := func(args ...string) string {
 		t.Helper()
-		out, err := run("git", append([]string{"-C", up, "-c", "user.name=t", "-c", "user.email=t@example.com"}, args...)...)
+		out, err := run("git", append([]string{"-C", up, "-c", "user.name=t", "-c", "user.email=t@example.com",
+			"-c", "commit.gpgSign=false", "-c", "tag.gpgSign=false"}, args...)...)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -130,6 +131,14 @@ func TestTrackedRef(t *testing.T) {
 		if _, ambiguous := info["ambiguous"]; ambiguous != (ref == "v1") {
 			t.Errorf("trackedRef(%q) ambiguous = %v", ref, ambiguous)
 		}
+	}
+}
+
+func TestTrackedRefRecordsLookupErrors(t *testing.T) {
+	clone, _, _ := newUpstream(t)
+	clone.out("remote", "set-url", "origin", "file:///nonexistent")
+	if kind, _, info := trackedRef(clone, "v1"); kind != "" || info["errors"] == nil {
+		t.Errorf("trackedRef() = %q, %v; want no kind and errors", kind, info)
 	}
 }
 
