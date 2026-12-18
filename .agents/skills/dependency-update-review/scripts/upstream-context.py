@@ -79,6 +79,167 @@ def verification_history(owner, repo, login, before_sha):
     return {"sampled": len(states), "verified": sum(states)}
 
 
+INVISIBLE = {
+    "\u200b": "ZERO WIDTH SPACE", "\u200c": "ZERO WIDTH NON-JOINER", "\u200d": "ZERO WIDTH JOINER",
+    "\u2060": "WORD JOINER", "\ufeff": "ZERO WIDTH NO-BREAK SPACE",
+    "\u202a": "LEFT-TO-RIGHT EMBEDDING", "\u202b": "RIGHT-TO-LEFT EMBEDDING", "\u202c": "POP DIRECTIONAL FORMATTING",
+    "\u202d": "LEFT-TO-RIGHT OVERRIDE", "\u202e": "RIGHT-TO-LEFT OVERRIDE", "\u2066": "LEFT-TO-RIGHT ISOLATE",
+    "\u2067": "RIGHT-TO-LEFT ISOLATE", "\u2068": "FIRST STRONG ISOLATE", "\u2069": "POP DIRECTIONAL ISOLATE",
+}
+LONG_LINE = 500
+ENCODED_BLOB = re.compile(r"[A-Za-z0-9+/_-]{200,}={0,2}")
+INSTALL_SCRIPTS = ("preinstall", "install", "postinstall", "prepare", "prepublish")
+FULL_SHA = re.compile(r"[0-9a-f]{40}")
+
+
+def containing_refs(repo, rev):
+    """Branches and tags of the upstream repository that contain rev, up to a few of each."""
+    if not rev:
+        return None
+    found = {}
+    for kind, prefix in (("branches", "refs/heads"), ("tags", "refs/tags")):
+        out = git(repo, "for-each-ref", "--contains", rev, "--count=5", "--format=%(refname:lstrip=2)", prefix, check=False).stdout
+        found[kind] = out.split()
+    found["any"] = bool(found["branches"] or found["tags"])
+    return found
+
+
+def opaque_changes(repo, old_rev, new_rev):
+    """Changes that are hard to review by reading the diff, including generated files."""
+    result = {"binary_files": [], "invisible_characters": [], "long_lines": [], "encoded_blobs": []}
+    for line in git(repo, "diff", "--numstat", old_rev, new_rev).stdout.splitlines():
+        added, deleted, path = line.split("\t", 2)
+        if added == "-" and deleted == "-":
+            result["binary_files"].append(path)
+    diff = git(repo, "diff", "--no-ext-diff", "--no-textconv", "-U0", old_rev, new_rev).stdout
+    path = None
+    stats = {}
+    for line in diff.splitlines():
+        if line.startswith("+++ "):
+            path = line[6:] if line.startswith("+++ b/") else None
+            continue
+        if not path or not line.startswith("+"):
+            continue
+        added = line[1:]
+        st = stats.setdefault(path, {"invisible": {}, "long": 0, "max": 0, "encoded": 0})
+        for ch, name in INVISIBLE.items():
+            if ch in added and not (ch == "\ufeff" and added.startswith(ch)):
+                st["invisible"][name] = st["invisible"].get(name, 0) + added.count(ch)
+        if len(added) > LONG_LINE:
+            st["long"] += 1
+            st["max"] = max(st["max"], len(added))
+        st["encoded"] += sum(1 for b in ENCODED_BLOB.findall(added)
+                             if re.search(r"[a-z]", b) and re.search(r"[A-Z]", b) and re.search(r"[0-9]", b))
+    for path, st in sorted(stats.items()):
+        if st["invisible"]:
+            result["invisible_characters"].append({"file": path, "characters": st["invisible"]})
+        if st["long"]:
+            result["long_lines"].append({"file": path, "lines": st["long"], "max_length": st["max"]})
+        if st["encoded"]:
+            result["encoded_blobs"].append({"file": path, "count": st["encoded"]})
+    return result
+
+
+def show(repo, rev, path):
+    if not rev:
+        return None
+    p = git(repo, "show", f"{rev}:{path}", check=False)
+    return p.stdout if p.returncode == 0 else None
+
+
+def mutable_reference(value):
+    """Whether an action or image reference can change without the pin changing."""
+    if value.startswith("./") or value == "Dockerfile" or value.endswith("/Dockerfile"):
+        return False
+    if value.startswith("docker://"):
+        return "@sha256:" not in value
+    ref = value.rpartition("@")[2] if "@" in value else None
+    return not (ref and FULL_SHA.fullmatch(ref))
+
+
+def action_metadata(text):
+    """Runtime and transitive references in an action.yml, parsed without a YAML library."""
+    if text is None:
+        return None
+    meta = {"using": None, "image": None, "uses": []}
+    for line in text.splitlines():
+        m = re.match(r"^\s*(?:-\s+)?(using|image|uses):\s*['\"]?([^'\"#\s]+)", line)
+        if not m:
+            continue
+        key, value = m.groups()
+        if key == "uses":
+            meta["uses"].append({"uses": value, "mutable": mutable_reference(value)})
+        elif meta[key] is None:
+            meta[key] = value
+    if meta["image"]:
+        meta["image_mutable"] = mutable_reference(meta["image"])
+    return meta
+
+
+def install_scripts(text):
+    if text is None:
+        return None
+    try:
+        scripts = json.loads(text).get("scripts") or {}
+    except (ValueError, AttributeError):
+        return {"error": "cannot parse package.json"}
+    return {k: v for k, v in scripts.items() if k in INSTALL_SCRIPTS}
+
+
+def indirect_dependencies(repo, old_rev, new_rev):
+    """Action metadata and package install scripts at both commits, for files that exist at the new commit."""
+    names = git(repo, "ls-tree", "-r", "--name-only", new_rev).stdout.splitlines()
+    result = {"actions": [], "install_scripts": []}
+    for name in names:
+        base = name.rsplit("/", 1)[-1]
+        if base in ("action.yml", "action.yaml") and "node_modules/" not in name:
+            old, new = action_metadata(show(repo, old_rev, name)), action_metadata(show(repo, new_rev, name))
+            result["actions"].append({"file": name, "old": old, "new": new, "changed": old != new})
+        elif base == "package.json" and "node_modules/" not in name:
+            old, new = install_scripts(show(repo, old_rev, name)), install_scripts(show(repo, new_rev, name))
+            if old or new:
+                result["install_scripts"].append({"file": name, "old": old, "new": new, "changed": old != new})
+    return result
+
+
+def release_pipeline_changes(repo, old_rev, new_rev):
+    files = git(repo, "diff", "--name-only", old_rev, new_rev).stdout.splitlines()
+    return [f for f in files if f.startswith(".github/") or re.search(r"(^|/)(release|publish)[^/]*$", f, re.I)
+            or f.rsplit("/", 1)[-1] in ("Makefile", "Dockerfile", "action.yml", "action.yaml") or f.startswith(".goreleaser")]
+
+
+def freshness(owner, repo, clone, new_rev, ref, ref_kind):
+    info = {"new_commit_committed_at": git(clone, "show", "-s", "--format=%cI", new_rev, check=False).stdout.strip() or None}
+    if ref and ref_kind == "tag":
+        info["tag_created_at"] = git(clone, "for-each-ref", "--format=%(creatordate:iso-strict)", f"refs/tags/{ref}", check=False).stdout.strip() or None
+        release = gh_api(f"repos/{owner}/{repo}/releases/tags/{ref}")
+        if "error" not in release:
+            info["release"] = {"published_at": release.get("published_at"), "author": (release.get("author") or {}).get("login"),
+                               "prerelease": release.get("prerelease"), "html_url": release.get("html_url")}
+    return info
+
+
+def advisories(owner, repo, is_action):
+    """Published security advisories for the repository and, for actions, the reviewed GitHub advisories."""
+    found = []
+    data = gh_api(f"repos/{owner}/{repo}/security-advisories?state=published&per_page=100")
+    sources = [("repository", data)]
+    if is_action:
+        sources.append(("github", gh_api(f"advisories?ecosystem=actions&affects={owner}/{repo}&per_page=100")))
+    errors = {}
+    for source, items in sources:
+        if isinstance(items, dict):
+            errors[source] = items.get("error", "unexpected response")
+            continue
+        for a in items:
+            vulns = [{k: v.get(k) for k in ("vulnerable_version_range", "patched_versions")} for v in a.get("vulnerabilities") or []]
+            found.append({"source": source, "ghsa_id": a.get("ghsa_id"), "severity": a.get("severity"),
+                          "summary": a.get("summary"), "published_at": a.get("published_at"),
+                          "html_url": a.get("html_url"), "vulnerabilities": vulns})
+    unique = list({a["ghsa_id"]: a for a in found}.values())
+    return {"items": unique, "errors": errors} if errors else {"items": unique}
+
+
 def describe(owner, repo, ref, old_rev, new_rev, workdir, out):
     info = {}
     meta = gh_api(f"repos/{owner}/{repo}")
@@ -119,6 +280,11 @@ def describe(owner, repo, ref, old_rev, new_rev, workdir, out):
         "new_reachable_from_tracked_ref": is_ancestor(clone, new_rev, ref_head),
         "new_equals_tracked_ref": bool(new_rev and new_rev == ref_head),
     }
+    info["containing_refs"] = {"old": containing_refs(clone, old_rev), "new": containing_refs(clone, new_rev)}
+    if new_rev:
+        info["freshness"] = freshness(owner, repo, clone, new_rev, ref, ref_kind)
+        is_action = any(show(clone, new_rev, f) is not None for f in ("action.yml", "action.yaml"))
+        info["advisories"] = advisories(owner, repo, is_action)
 
     if not (old_rev and new_rev):
         return info
@@ -175,6 +341,9 @@ def describe(owner, repo, ref, old_rev, new_rev, workdir, out):
     info["diff_truncated"] = len(data) > MAX_DIFF_BYTES
     (out / "diff.patch").write_bytes(data[:MAX_DIFF_BYTES])
     (out / "log.txt").write_text(git(clone, "log", "--stat", "--format=fuller", rng).stdout)
+    info["opaque_changes"] = opaque_changes(clone, old_rev, new_rev)
+    info["indirect_dependencies"] = indirect_dependencies(clone, old_rev, new_rev)
+    info["release_pipeline_changes"] = release_pipeline_changes(clone, old_rev, new_rev)
     return info
 
 
