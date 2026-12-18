@@ -96,8 +96,8 @@ repository. Global mise tools use `latest`; pin a version in a project's
 Dependabot proposes weekly updates for Nix flake inputs and GitHub Actions,
 after a three-day cooldown. Copilot code review skips lockfiles, so the
 [dependabot-review](.github/workflows/dependabot-review.md) agentic workflow
-reviews the upstream changes as described in [REVIEW.md](REVIEW.md), following
-the [dependency-update-review](.agents/skills/dependency-update-review/SKILL.md)
+reviews the upstream changes with the
+[dependency-update-review](.agents/skills/dependency-update-review/SKILL.md)
 Agent Skill. It posts
 a pull request review that starts with a risk level: 🟢 low risk, 🔵 needs a
 closer look, 🟡 changes recommended, or 🔴 high risk. It requests changes for

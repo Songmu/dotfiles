@@ -5,9 +5,8 @@ Usage: dependency-update-context.py OUT_DIR BASE_SHA HEAD_SHA
 
 Reads flake.lock and .github/workflows/actions.lock at both commits through the
 GitHub API, then runs the dependency-update-review skill's upstream-context.py
-for each changed dependency to record the provenance signals and the exact diff
-that REVIEW.md asks reviewers to check. Upstream code is only read, never
-executed. Writes OUT_DIR/summary.json and, per changed dependency,
+for each changed dependency to record its provenance signals and exact diff.
+Upstream code is only read, never executed. Writes OUT_DIR/summary.json and, per changed dependency,
 OUT_DIR/<ecosystem>/<name>/{summary.json,diff.patch,log.txt}.
 """
 
