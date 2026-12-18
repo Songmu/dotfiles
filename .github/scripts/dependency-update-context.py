@@ -4,10 +4,10 @@
 Usage: dependency-update-context.py OUT_DIR BASE_SHA HEAD_SHA
 
 Reads flake.lock and .github/workflows/actions.lock at both commits through the
-GitHub API, then runs the dependency-update-review skill's upstream-context.py
-for each changed dependency to record its provenance signals and exact diff.
-Upstream code is only read, never executed. Writes OUT_DIR/summary.json and, per changed dependency,
-OUT_DIR/<ecosystem>/<name>/{summary.json,diff.patch,log.txt}.
+GitHub API, then runs the dependency-update-review skill's Go program for each
+changed dependency to record its provenance signals and exact diff. Requires Go.
+Upstream code is only read, never executed. Writes OUT_DIR/summary.json and,
+per changed dependency, OUT_DIR/<ecosystem>/<name>/{summary.json,diff.patch,log.txt}.
 """
 
 import base64
@@ -16,9 +16,10 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
-UPSTREAM_CONTEXT = Path(__file__).resolve().parents[2] / ".agents/skills/dependency-update-review/scripts/upstream-context.py"
+SKILL_SCRIPTS = Path(__file__).resolve().parents[2] / ".agents/skills/dependency-update-review/scripts"
 
 
 def run(*args, cwd=None, check=True):
@@ -95,15 +96,21 @@ def action_deps(repository, sha):
     return by_repo
 
 
-def describe(owner, repo, ref, old_rev, new_rev, out):
-    args = [sys.executable, str(UPSTREAM_CONTEXT), str(out), f"{owner}/{repo}", old_rev or "-", new_rev]
+def build_upstream_context():
+    binary = Path(tempfile.mkdtemp(prefix="upstream-context-")) / "upstream-context"
+    run("go", "-C", str(SKILL_SCRIPTS), "build", "-o", str(binary), ".")
+    return binary
+
+
+def describe(binary, owner, repo, ref, old_rev, new_rev, out):
+    args = [str(binary), "collect", str(out.resolve()), f"{owner}/{repo}", old_rev or "-", new_rev]
     if ref:
         args[2:2] = ["--ref", ref]
     run(*args)
     return json.loads((out / "summary.json").read_text())
 
 
-def nix_changes(repository, base_sha, head_sha, out_dir):
+def nix_changes(binary, repository, base_sha, head_sha, out_dir):
     base, head = lock_inputs(repository, base_sha), lock_inputs(repository, head_sha)
     changes = []
     for name in sorted(base.keys() | head.keys()):
@@ -128,6 +135,7 @@ def nix_changes(repository, base_sha, head_sha, out_dir):
             ref = ((h or b)["original"]).get("ref")
             try:
                 change["upstream"] = describe(
+                    binary,
                     locked["owner"], locked["repo"], ref,
                     old_locked.get("rev") if not change["source_changed"] else None,
                     new_locked.get("rev"), out_dir / "nix" / name)
@@ -137,7 +145,7 @@ def nix_changes(repository, base_sha, head_sha, out_dir):
     return changes
 
 
-def action_changes(repository, base_sha, head_sha, out_dir):
+def action_changes(binary, repository, base_sha, head_sha, out_dir):
     base, head = action_deps(repository, base_sha), action_deps(repository, head_sha)
     changes = []
     for name in sorted(base.keys() | head.keys()):
@@ -160,6 +168,7 @@ def action_changes(repository, base_sha, head_sha, out_dir):
             old_rev = b[0].get("commit") if b and not change.get("source_changed") else None
             try:
                 change["upstream"] = describe(
+                    binary,
                     owner, repo, h[0].get("ref"), old_rev, h[0].get("commit"),
                     out_dir / "github-actions" / name.replace("/", "__"))
             except Exception as e:  # keep going so other dependencies are still reported
@@ -176,8 +185,9 @@ def main():
             sys.exit(f"invalid commit SHA: {sha}")
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    changes = nix_changes(repository, base_sha, head_sha, out_dir)
-    changes += action_changes(repository, base_sha, head_sha, out_dir)
+    binary = build_upstream_context()
+    changes = nix_changes(binary, repository, base_sha, head_sha, out_dir)
+    changes += action_changes(binary, repository, base_sha, head_sha, out_dir)
     summary = {"repository": repository, "base_sha": base_sha, "head_sha": head_sha, "changes": changes}
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(f"Wrote {out_dir / 'summary.json'} with {len(changes)} changed dependencies.")

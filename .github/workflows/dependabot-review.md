@@ -23,6 +23,11 @@ tools:
   bash: [cat, head, tail, grep, wc, jq, ls, find]
 
 steps:
+  - name: Set up Go for the dependency-update-review skill
+    uses: actions/setup-go@v7.1.0
+    with:
+      go-version-file: .agents/skills/dependency-update-review/scripts/go.mod
+      cache-dependency-path: .agents/skills/dependency-update-review/scripts/go.sum
   - name: Collect upstream context for the dependency updates
     env:
       GH_TOKEN: ${{ github.token }}

@@ -1,5 +1,10 @@
 {
   "entries": {
+    "actions/setup-go@v7.1.0": {
+      "repo": "actions/setup-go",
+      "version": "v7.1.0",
+      "sha": "d8cbb8045d7f43706b9177cceb36c1f91a6644d5"
+    },
     "github/gh-aw-actions/setup@v1.2.2": {
       "repo": "github/gh-aw-actions/setup",
       "version": "v1.2.2",
