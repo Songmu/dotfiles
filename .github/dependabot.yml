@@ -6,5 +6,8 @@ updates:
       interval: weekly
   - package-ecosystem: github-actions
     directory: /
+    # gh-aw pins the actions in compiled workflows; update them with `gh aw upgrade`.
+    exclude-paths:
+      - .github/workflows/*.lock.yml
     schedule:
       interval: weekly

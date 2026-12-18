@@ -94,10 +94,18 @@ repository. Global mise tools use `latest`; pin a version in a project's
 `mise.toml` when it needs to match CI or be reproducible.
 
 Dependabot proposes weekly updates for Nix flake inputs and GitHub Actions,
-after a three-day cooldown. Review `flake.lock` updates using
-[REVIEW.md](REVIEW.md); after merging, pull and run `make` to apply the new
-commits. To update a plugin manually, run `nix flake update <input>` and review
-the upstream changes before committing the lockfile.
+after a three-day cooldown. Copilot code review skips lockfiles, so the
+[flake-update-review](.github/workflows/flake-update-review.md) agentic workflow
+reviews `flake.lock` updates as described in [REVIEW.md](REVIEW.md) and posts a
+pull request review. Copilot code review still reviews GitHub Actions updates.
+After merging, pull and run `make` to apply the new commits. To update a plugin
+manually, run `nix flake update <input>` and review the upstream changes before
+committing the lockfile.
+
+`flake-update-review` is a [gh-aw](https://github.github.com/gh-aw/) workflow.
+After editing its Markdown source, run `gh aw compile --actions-lock` and commit
+the generated files; it also updates `actions.lock`. Dependabot does not update
+the actions pinned in the compiled `.lock.yml`; run `gh aw upgrade` instead.
 
 `make` registers the current plugin configurations as Nix garbage-collection
 roots, so `nix-collect-garbage` only removes sources from older revisions.
@@ -143,7 +151,10 @@ Save `COPILOT_REVIEW_TOKEN` under both **Settings → Secrets and variables →
 Dependabot** and **Actions**. Use a fine-grained token from a Copilot-eligible
 account with access to this repository and **Pull requests: Read and write**.
 Dependabot-triggered runs use the Dependabot secret; maintainer-triggered
-updates to Dependabot PRs use the Actions secret.
+updates to Dependabot PRs use the Actions secret. It is used to request Copilot
+code review on GitHub Actions updates. `flake-update-review` authenticates to
+Copilot with the workflow's `copilot-requests: write` permission and needs no
+secret.
 
 Ensure the repository's dependency graph is enabled for the dependency-review
 workflow. Dependabot's Nix support covers version updates, not security

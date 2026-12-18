@@ -13,9 +13,12 @@ concurrency:
 
 jobs:
   request-review:
+    # Copilot code review skips flake.lock, so the flake-update-review agentic
+    # workflow reviews Nix updates instead.
     if: >-
       github.event.pull_request.user.login == 'dependabot[bot]' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'dependabot/github_actions/')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions: {}
