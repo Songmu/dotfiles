@@ -224,6 +224,36 @@ map gf <C-w>gf
 "http://hail2u.net/blog/software/support-slash-started-relative-url-in-vim-gf.html
 set includeexpr=substitute(v:fname,'^\\/','','')
 
+let s:plugin_config = expand('~/.local/share/dotfiles-plugins/vim')
+if filereadable(s:plugin_config)
+  execute 'source' fnameescape(s:plugin_config)
+  " Like vim-plug: plugins go after ~/.vim, their after/ dirs before ~/.vim/after.
+  let s:dirs = []
+  let s:afters = []
+  for [s:name, s:dir] in g:dotfiles_vim_plugins
+    call add(s:dirs, escape(s:dir, '\,'))
+    if isdirectory(s:dir . '/after')
+      call add(s:afters, escape(s:dir . '/after', '\,'))
+    endif
+    let s:help = expand('~/.local/share/dotfiles-plugins/vim-help/') . s:name
+    if isdirectory(s:help . '/doc')
+      call add(s:dirs, escape(s:help, '\,'))
+    endif
+  endfor
+  let s:rtp = split(&runtimepath, '\\\@<!,')
+  " Reload ftdetect scripts from the plugins at `filetype plugin indent on`.
+  filetype off
+  let &runtimepath = join(s:rtp[:0] + s:dirs + s:rtp[1:-2] + s:afters + s:rtp[-1:], ',')
+  colorscheme molokai
+else
+  echohl WarningMsg
+  echomsg 'Vim plugins are not installed. Run `make bootstrap` in the dotfiles repository.'
+  echohl None
+endif
+highlight Comment ctermfg=102
+highlight Visual  ctermbg=236
+highlight WhitespaceEOL ctermbg=red guibg=red
+
 " local設定ファイル
 let local_vimrc = $HOME."/.vimrc.local"
 if (filereadable(local_vimrc))
@@ -329,35 +359,5 @@ let g:rustfmt_autosave = 1
 let g:rustfmt_emit_files = 1
 
 packadd editorconfig
-
-let s:plugin_config = expand('~/.local/share/dotfiles-plugins/vim')
-if filereadable(s:plugin_config)
-  execute 'source' fnameescape(s:plugin_config)
-  " Like vim-plug: plugins go after ~/.vim, their after/ dirs before ~/.vim/after.
-  let s:dirs = []
-  let s:afters = []
-  for [s:name, s:dir] in g:dotfiles_vim_plugins
-    call add(s:dirs, escape(s:dir, '\,'))
-    if isdirectory(s:dir . '/after')
-      call add(s:afters, escape(s:dir . '/after', '\,'))
-    endif
-    let s:help = expand('~/.local/share/dotfiles-plugins/vim-help/') . s:name
-    if isdirectory(s:help . '/doc')
-      call add(s:dirs, escape(s:help, '\,'))
-    endif
-  endfor
-  let s:rtp = split(&runtimepath, '\\\@<!,')
-  " Reload ftdetect scripts from the plugins at `filetype plugin indent on`.
-  filetype off
-  let &runtimepath = join(s:rtp[:0] + s:dirs + s:rtp[1:-2] + s:afters + s:rtp[-1:], ',')
-  colorscheme molokai
-else
-  echohl WarningMsg
-  echomsg 'Vim plugins are not installed. Run `make bootstrap` in the dotfiles repository.'
-  echohl None
-endif
-highlight Comment ctermfg=102
-highlight Visual  ctermbg=236
-highlight WhitespaceEOL ctermbg=red guibg=red
 
 filetype plugin indent on
