@@ -53,8 +53,7 @@ runtime.
   `runtimepath` in that order, with their `after` directories near the end, and
   loads help generated under `~/.local/share/dotfiles-plugins/vim-help`.
 - `zshConfig` adds completion directories to `fpath`, runs `compinit`, then
-  sources the Zsh plugins, with zsh-syntax-highlighting last. `.zshrc` adds
-  `~/.zsh/my-completions` to `fpath` before loading it.
+  sources the Zsh plugins, with zsh-syntax-highlighting last.
 
 The commands below need flakes. If they are not enabled in your Nix
 configuration, add `--extra-experimental-features 'nix-command flakes'`.

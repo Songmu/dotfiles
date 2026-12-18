@@ -62,7 +62,6 @@ export SKILL_CHAR_BUDGET=65535
 autoload -Uz add-zsh-hook
 ZSH_AUTOSUGGEST_MANUAL_REBIND=1
 
-fpath=("$HOME/.zsh/my-completions" $fpath)
 # Loads the plugins and runs compinit.
 if [[ -r "$HOME/.local/share/dotfiles-plugins/zsh" ]]; then
   source "$HOME/.local/share/dotfiles-plugins/zsh"
