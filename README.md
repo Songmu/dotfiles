@@ -103,7 +103,8 @@ a pull request review that starts with a risk level: 🟢 low risk, 🔵 needs a
 closer look, 🟡 changes recommended, or 🔴 high risk. It requests changes for
 🟡 and 🔴. After merging Nix updates, pull and run `make` to apply the new
 commits. To update a plugin manually, run `nix flake update <input>` and review
-the upstream changes before committing the lockfile.
+the upstream changes before committing the lockfile, for example by asking a
+coding agent to use the skill.
 
 `dependabot-review` is a [gh-aw](https://github.github.com/gh-aw/) workflow.
 After editing its Markdown source, run `gh aw compile --actions-lock` and commit
