@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Collect upstream context for flake.lock changes between two commits.
+"""Collect upstream context for dependency lockfile changes between two commits.
 
-Usage: flake-update-context.py OUT_DIR BASE_SHA HEAD_SHA
+Usage: dependency-update-context.py OUT_DIR BASE_SHA HEAD_SHA
 
-Reads flake.lock at both commits through the GitHub API, then, for each
-changed input, clones the upstream repository without blobs and records the
-provenance signals and the exact diff that REVIEW.md asks reviewers to check.
-Upstream code is only read, never executed. Writes OUT_DIR/summary.json and,
-per changed input, OUT_DIR/<input>/{diff.patch,log.txt}.
+Reads flake.lock and .github/workflows/actions.lock at both commits through the
+GitHub API, then, for each changed dependency, clones the upstream repository
+without blobs and records the provenance signals and the exact diff that
+REVIEW.md asks reviewers to check. Upstream code is only read, never executed.
+Writes OUT_DIR/summary.json and, per changed dependency,
+OUT_DIR/<ecosystem>/<name>/{diff.patch,log.txt}.
 """
 
 import base64
@@ -22,6 +23,11 @@ from pathlib import Path
 MAX_DIFF_BYTES = 512 * 1024
 MAX_COMPARE_COMMITS = 250
 HISTORY_SAMPLE = 20
+# Build output and vendored lockfiles are summarized instead of diffed in full.
+GENERATED = [
+    "dist/**", "**/dist/**", "node_modules/**", "**/*.map",
+    "**/package-lock.json", "**/yarn.lock", "**/pnpm-lock.yaml",
+]
 
 
 def run(*args, cwd=None, check=True):
@@ -42,16 +48,60 @@ def git(repo, *args, check=True):
     return run("git", f"--git-dir={repo}", *args, check=check)
 
 
-def lock_inputs(repository, sha):
-    data = gh_api(f"repos/{repository}/contents/flake.lock?ref={sha}")
+def read_file(repository, path, sha):
+    data = gh_api(f"repos/{repository}/contents/{path}?ref={sha}")
     if "error" in data:
-        raise RuntimeError(f"cannot read flake.lock at {sha}: {data['error']}")
-    nodes = json.loads(base64.b64decode(data["content"]))["nodes"]
+        if "Not Found" in data["error"]:
+            return None
+        raise RuntimeError(f"cannot read {path} at {sha}: {data['error']}")
+    return base64.b64decode(data["content"]).decode()
+
+
+def lock_inputs(repository, sha):
+    content = read_file(repository, "flake.lock", sha)
+    if content is None:
+        return {}
+    nodes = json.loads(content)["nodes"]
     inputs = {}
     for name, node_name in nodes["root"]["inputs"].items():
         node = nodes[node_name]
         inputs[name] = {"locked": node.get("locked", {}), "original": node.get("original", {})}
     return inputs
+
+
+def action_deps(repository, sha):
+    """Parse the dependencies section of the machine-generated actions.lock."""
+    content = read_file(repository, ".github/workflows/actions.lock", sha)
+    deps = {}
+    if content is None:
+        return deps
+    key = None
+    in_deps = False
+    for line in content.splitlines():
+        if line.startswith("dependencies:"):
+            in_deps = True
+            continue
+        if in_deps and re.match(r"\S", line):
+            break
+        if not in_deps:
+            continue
+        m = re.match(r"^ {4}'([^']+)':$", line)
+        if m:
+            key = m.group(1)
+            deps[key] = {}
+            continue
+        m = re.match(r"^ {8}([a-z_]+): '?([^']*)'?$", line)
+        if m and key:
+            value = m.group(2)
+            if m.group(1) == "commit":
+                value = value.removeprefix("sha1-")
+            deps[key][m.group(1)] = value
+    by_repo = {}
+    for key, dep in deps.items():
+        owner, repo = key.split("@", 1)[0].split("/")[:2]
+        dep["uses"] = key
+        by_repo.setdefault(f"{owner}/{repo}", []).append(dep)
+    return by_repo
 
 
 def is_ancestor(repo, older, newer):
@@ -168,7 +218,12 @@ def describe(owner, repo, ref, old_rev, new_rev, workdir, out):
     info["dates_out_of_order"] = commit_dates_in_order(clone, rng)
     info["changed_files"] = git(clone, "diff", "--no-ext-diff", "--no-textconv", "--stat=200", old_rev, new_rev).stdout
 
-    diff = git(clone, "diff", "--no-ext-diff", "--no-textconv", old_rev, new_rev).stdout
+    excludes = [f":(glob,exclude){g}" for g in GENERATED]
+    generated = git(clone, "diff", "--stat=200", old_rev, new_rev, "--",
+                    *[f":(glob){g}" for g in GENERATED]).stdout
+    if generated:
+        info["generated_files_not_diffed"] = generated
+    diff = git(clone, "diff", "--no-ext-diff", "--no-textconv", old_rev, new_rev, "--", ".", *excludes).stdout
     out.mkdir(parents=True, exist_ok=True)
     data = diff.encode()
     info["diff_bytes"] = len(data)
@@ -178,15 +233,7 @@ def describe(owner, repo, ref, old_rev, new_rev, workdir, out):
     return info
 
 
-def main():
-    out_dir, base_sha, head_sha = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
-    repository = os.environ["GITHUB_REPOSITORY"]
-    for sha in (base_sha, head_sha):
-        if not re.fullmatch(r"[0-9a-f]{40}", sha):
-            sys.exit(f"invalid commit SHA: {sha}")
-    out_dir.mkdir(parents=True, exist_ok=True)
-    workdir = Path(tempfile.mkdtemp(prefix="flake-review-clones-"))
-
+def nix_changes(repository, base_sha, head_sha, workdir, out_dir):
     base, head = lock_inputs(repository, base_sha), lock_inputs(repository, head_sha)
     changes = []
     for name in sorted(base.keys() | head.keys()):
@@ -196,7 +243,8 @@ def main():
         old_locked = (b or {}).get("locked", {})
         new_locked = (h or {}).get("locked", {})
         change = {
-            "input": name,
+            "ecosystem": "nix",
+            "name": name,
             "status": "added" if not b else "removed" if not h else "changed",
             "base": b, "head": h,
             "source_changed": bool(b and h and (
@@ -206,22 +254,64 @@ def main():
         locked = new_locked or old_locked
         if locked.get("type") != "github":
             change["note"] = f"unsupported input type {locked.get('type')!r}; review manually"
-        elif change["status"] == "removed":
-            pass
-        else:
+        elif change["status"] != "removed":
             ref = ((h or b)["original"]).get("ref")
             try:
                 change["upstream"] = describe(
                     locked["owner"], locked["repo"], ref,
                     old_locked.get("rev") if not change["source_changed"] else None,
-                    new_locked.get("rev"), workdir, out_dir / name)
-            except Exception as e:  # keep going so other inputs are still reported
+                    new_locked.get("rev"), workdir, out_dir / "nix" / name)
+            except Exception as e:  # keep going so other dependencies are still reported
                 change["error"] = str(e)
         changes.append(change)
+    return changes
 
+
+def action_changes(repository, base_sha, head_sha, workdir, out_dir):
+    base, head = action_deps(repository, base_sha), action_deps(repository, head_sha)
+    changes = []
+    for name in sorted(base.keys() | head.keys()):
+        b = sorted(base.get(name, []), key=lambda d: d["uses"])
+        h = sorted(head.get(name, []), key=lambda d: d["uses"])
+        if b == h:
+            continue
+        change = {
+            "ecosystem": "github-actions",
+            "name": name,
+            "status": "added" if not b else "removed" if not h else "changed",
+            "base": b, "head": h,
+        }
+        if len(b) > 1 or len(h) > 1:
+            change["note"] = "several versions of this action are locked; review each pin manually"
+        if b and h:
+            change["source_changed"] = (b[0].get("owner_id"), b[0].get("repo_id")) != (h[0].get("owner_id"), h[0].get("repo_id"))
+        if h:
+            owner, repo = name.split("/")
+            old_rev = b[0].get("commit") if b and not change.get("source_changed") else None
+            try:
+                change["upstream"] = describe(
+                    owner, repo, h[0].get("ref"), old_rev, h[0].get("commit"),
+                    workdir, out_dir / "github-actions" / name.replace("/", "__"))
+            except Exception as e:  # keep going so other dependencies are still reported
+                change["error"] = str(e)
+        changes.append(change)
+    return changes
+
+
+def main():
+    out_dir, base_sha, head_sha = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+    repository = os.environ["GITHUB_REPOSITORY"]
+    for sha in (base_sha, head_sha):
+        if not re.fullmatch(r"[0-9a-f]{40}", sha):
+            sys.exit(f"invalid commit SHA: {sha}")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    workdir = Path(tempfile.mkdtemp(prefix="dependency-review-clones-"))
+
+    changes = nix_changes(repository, base_sha, head_sha, workdir, out_dir)
+    changes += action_changes(repository, base_sha, head_sha, workdir, out_dir)
     summary = {"repository": repository, "base_sha": base_sha, "head_sha": head_sha, "changes": changes}
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
-    print(f"Wrote {out_dir / 'summary.json'} with {len(changes)} changed input(s).")
+    print(f"Wrote {out_dir / 'summary.json'} with {len(changes)} changed dependencies.")
 
 
 if __name__ == "__main__":

@@ -3,10 +3,7 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
-    '.github/workflows/copilot-review-dependabot.yml': []
-    '.github/workflows/dependency-review.yml':
-        - 'actions/dependency-review-action@v5.0.1'
-    '.github/workflows/flake-update-review.lock.yml':
+    '.github/workflows/dependabot-review.lock.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333'
         - 'actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3'
@@ -14,6 +11,8 @@ workflows:
         - 'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0'
         - 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         - 'github/gh-aw-actions@53d0749e19424a918acd82b4d140264ce48f2f14'
+    '.github/workflows/dependency-review.yml':
+        - 'actions/dependency-review-action@v5.0.1'
 dependencies:
     'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1':
         ref: 'v7.0.1'
