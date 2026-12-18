@@ -28,7 +28,7 @@ steps:
       GH_TOKEN: ${{ github.token }}
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-    run: python3 .github/scripts/dependency-update-context.py /tmp/gh-aw/dependency-review "$BASE_SHA" "$HEAD_SHA"
+    run: python3 .agents/skills/dependency-update-review/scripts/dependency-update-context.py /tmp/gh-aw/dependency-review "$BASE_SHA" "$HEAD_SHA"
 
 skills:
   - .agents/skills/dependency-update-review

@@ -1,6 +1,6 @@
 ---
 name: dependency-update-review
-description: Review updates to pinned dependencies in this repository, namely Vim and Zsh plugin sources in flake.lock and GitHub Actions in .github/workflows/actions.lock, by inspecting the upstream changes and provenance as REVIEW.md describes, and grade each update with a four-level risk verdict. Use when reviewing a Dependabot or manual update to these lockfiles.
+description: Review updates to pinned dependencies in this repository, namely Vim and Zsh plugin sources in flake.lock and GitHub Actions in .github/workflows/actions.lock, by inspecting the upstream changes and provenance as REVIEW.md describes, and grade each update with a four-level risk verdict. Use this whenever reviewing a Dependabot pull request, a `nix flake update` or `nix flake lock` result, or an action version bump in this repository, even if the request only asks whether the update is safe to merge.
 ---
 
 # Review dependency updates
@@ -11,7 +11,7 @@ Read `REVIEW.md` in the repository root and follow its "Dependency updates" sect
 
 ## Upstream context
 
-Review the upstream data collected by `.github/scripts/dependency-update-context.py`. In the `dependabot-review` workflow, a setup step has already written it to `/tmp/gh-aw/dependency-review` because the agent has no network access to GitHub. Elsewhere, collect it with `GH_TOKEN` and `GITHUB_REPOSITORY` set: `python3 .github/scripts/dependency-update-context.py OUT_DIR BASE_SHA HEAD_SHA`.
+Review the upstream data collected by `scripts/dependency-update-context.py` in this skill's directory. It reads both lockfiles at two commits through the GitHub API and, for each changed dependency, clones the upstream repository without blobs to record provenance signals and the exact diff; it only reads upstream code and never executes it. In the `dependabot-review` workflow, a setup step has already written the data to `/tmp/gh-aw/dependency-review` because the agent has no network access to GitHub. Elsewhere, run it from the repository root with `GH_TOKEN` and `GITHUB_REPOSITORY` set: `python3 .agents/skills/dependency-update-review/scripts/dependency-update-context.py OUT_DIR BASE_SHA HEAD_SHA`.
 
 - `OUT_DIR/summary.json` has one entry per changed dependency with `ecosystem` (`nix` or `github-actions`), `name`, `status`, the `base` and `head` lock entries, and `source_changed` (for Nix, the owner, repository, or tracked ref changed; for actions, the locked repository ID changed). Its `upstream` object records:
   - `repository`: the canonical `full_name`, `archived`, `default_branch`, and `canonical_differs_from_pin`.
