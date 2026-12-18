@@ -25,7 +25,6 @@
     vim-styled-components = { url = "github:styled-components/vim-styled-components/main"; flake = false; };
     golang-template = { url = "github:ddollar/golang-template.vim/master"; flake = false; };
 
-    zplug = { url = "github:zplug/zplug/main"; flake = false; };
     cdd = { url = "github:m4i/cdd/master"; flake = false; };
     zsh-async = { url = "github:mafredri/zsh-async/main"; flake = false; };
     zsh-syntax-highlighting = { url = "github:zsh-users/zsh-syntax-highlighting/master"; flake = false; };
@@ -70,16 +69,16 @@
       ) vimPlugins));
 
       zshConfig = builtins.toFile "dotfiles-plugins.zsh" ''
-        export ZPLUG_HOME="''${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/zplug"
-        export ZPLUG_LOADFILE=/dev/null
-        source '${inputs.zplug}/init.zsh' || return
-        zplug '${inputs.cdd}', from:local, use:cdd
-        zplug '${inputs.zsh-async}', from:local
-        zplug '${inputs.zsh-autosuggestions}', from:local
-        zplug '${inputs.zsh-completions}', from:local
-        zplug '${inputs.zsh-256color}', from:local
-        zplug "$HOME/.zsh/my-completions", from:local, use:"*"
-        zplug '${inputs.zsh-syntax-highlighting}', from:local, defer:2
+        fpath+=('${inputs.zsh-completions}/src')
+        autoload -Uz compinit && compinit
+
+        source '${inputs.cdd}/cdd'
+        source '${inputs.zsh-async}/async.zsh'
+        source '${inputs.zsh-autosuggestions}/zsh-autosuggestions.zsh'
+        source '${inputs.zsh-256color}/zsh-256color.plugin.zsh'
+
+        # Load last so that it applies to the widgets defined above.
+        source '${inputs.zsh-syntax-highlighting}/zsh-syntax-highlighting.zsh'
       '';
     };
 }

@@ -62,18 +62,13 @@ export SKILL_CHAR_BUDGET=65535
 autoload -Uz add-zsh-hook
 ZSH_AUTOSUGGEST_MANUAL_REBIND=1
 
-if [[ -r "$HOME/.local/share/dotfiles-plugins/zsh" ]] &&
-   source "$HOME/.local/share/dotfiles-plugins/zsh"; then
-  _dotfiles_zplug_monitor=$options[monitor]
-  zplug load
-  # Restore job control before zplug's first periodic hook logs the change.
-  if [[ $_dotfiles_zplug_monitor == on &&
-        -n ${_zplug_lock[job]-} && ! -f $_zplug_lock[job] ]]; then
-    setopt monitor
-  fi
-  unset _dotfiles_zplug_monitor
+fpath=("$HOME/.zsh/my-completions" $fpath)
+# Loads the plugins and runs compinit.
+if [[ -r "$HOME/.local/share/dotfiles-plugins/zsh" ]]; then
+  source "$HOME/.local/share/dotfiles-plugins/zsh"
 else
   print -u2 'Zsh plugins are not loaded. Run `make bootstrap` in the dotfiles repository.'
+  autoload -Uz compinit && compinit
 fi
 
 cleanup_cdd() {

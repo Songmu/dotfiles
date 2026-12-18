@@ -229,7 +229,6 @@
         "vim-rooter": "vim-rooter",
         "vim-styled-components": "vim-styled-components",
         "vimdoc-ja": "vimdoc-ja",
-        "zplug": "zplug",
         "zsh-256color": "zsh-256color",
         "zsh-async": "zsh-async",
         "zsh-autosuggestions": "zsh-autosuggestions",
@@ -421,23 +420,6 @@
         "owner": "vim-jp",
         "ref": "master",
         "repo": "vimdoc-ja",
-        "type": "github"
-      }
-    },
-    "zplug": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1772617087,
-        "narHash": "sha256-Z2iTEquwUKdK/j9DMaSw6uB8soilOUPhVUD2eweEbH8=",
-        "owner": "zplug",
-        "repo": "zplug",
-        "rev": "cc6906ea7ea18a5058e8b4862d4086148434ddde",
-        "type": "github"
-      },
-      "original": {
-        "owner": "zplug",
-        "ref": "main",
-        "repo": "zplug",
         "type": "github"
       }
     },

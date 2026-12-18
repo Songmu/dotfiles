@@ -52,7 +52,9 @@ runtime.
 - `vimConfig` lists the Vim plugins in `vimPlugins`. `.vimrc` adds them to
   `runtimepath` in that order, with their `after` directories near the end, and
   loads help generated under `~/.local/share/dotfiles-plugins/vim-help`.
-- `zshConfig` loads the Zsh plugins with zplug using `from:local` declarations.
+- `zshConfig` adds completion directories to `fpath`, runs `compinit`, then
+  sources the Zsh plugins, with zsh-syntax-highlighting last. `.zshrc` adds
+  `~/.zsh/my-completions` to `fpath` before loading it.
 
 The commands below need flakes. If they are not enabled in your Nix
 configuration, add `--extra-experimental-features 'nix-command flakes'`.
@@ -67,8 +69,8 @@ configuration, add `--extra-experimental-features 'nix-command flakes'`.
 
 2. Reference it:
    - Vim: add `"foo"` to `vimPlugins`. Put plugin settings in `.vimrc`.
-   - Zsh: add a line to `zshConfig`, such as
-     `zplug '${inputs.foo}', from:local`, with `use:` or `defer:` as needed.
+   - Zsh: in `zshConfig`, add a completion directory to `fpath` before
+     `compinit`, or add `source '${inputs.foo}/foo.plugin.zsh'` after it.
 3. Run `nix flake lock` to pin only the new input, review the upstream code at
    the locked commit, then run `make`.
 4. Commit `flake.nix` and `flake.lock` together. Dependabot then proposes
@@ -117,7 +119,9 @@ still links to the checkout.
    git config --remove-section submodule..zplug
    ```
 
-3. Run `make`, then open a new shell and Vim to check that the plugins load.
+3. Run `make`, then open a new terminal and Vim to check that the plugins load.
+   Shells started before the migration export `ZPLUG_*` variables and an old
+   `FPATH`, which child shells inherit.
 4. Remove obsolete files and links, leaving unrelated ones untouched:
    - `~/.zplug`, a link to the removed submodule.
    - `~/.vim/autoload/plug.vim` and `~/.vim/colors/molokai.vim`, if they link to
@@ -125,8 +129,8 @@ still links to the checkout.
      version.
    - `~/.vim/plugged`, `~/.local/share/vim-plug`, and `~/.local/share/molokai`.
 5. Re-add any custom zplug plugins as described in [Add a plugin](#add-a-plugin).
-   Add local plugin directories directly to `zshConfig`, and keep other local
-   shell settings in `~/.zshrc.local`, which runs before zplug starts.
+   Keep other local shell settings in `~/.zshrc.local`, which runs before the
+   plugins load.
 
 If `~/.vim` was a link to the checkout, restore the backed-up state once it is a
 real directory. mise only links Git-tracked files under `.vim` and `.config`;
