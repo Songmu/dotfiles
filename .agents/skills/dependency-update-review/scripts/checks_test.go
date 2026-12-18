@@ -9,20 +9,38 @@ import (
 func TestScanAddedLines(t *testing.T) {
 	blob := strings.Repeat("aB3", 70)
 	diff := strings.Join([]string{
+		"diff --git a/a.js b/a.js",
+		"--- a/a.js",
 		"+++ b/a.js",
-		"+if (isAdmin) { \u202e } \u2066 // ok",
-		"+\ufeffbom at the start is fine",
+		"@@ -0,0 +1,4 @@",
+		"+\ufeffbom on the first line is fine",
+		"++ counter;",
+		"+if (isAdmin) { \u202e } \u2066 // still scanned after a line starting with ++",
+		"+\ufeffbom on a later line",
+		"@@ -9,0 +10 @@",
 		"+x = " + strings.Repeat("1+", 300) + "1",
-		"+++ b/blob.txt",
+		`diff --git "a/\346\227\245.txt" "b/\346\227\245.txt"`,
+		`+++ "b/\346\227\245.txt"`,
+		"@@ -1 +1 @@",
 		`+data = "` + blob + `"`,
+		"diff --git a/a b.txt b/a b.txt",
+		"+++ b/a b.txt\t",
+		"@@ -0,0 +1 @@",
+		"+zero\u200bwidth",
+		"diff --git a/gone.txt b/gone.txt",
 		"+++ /dev/null",
-		"+\u202e ignored in deleted files",
+		"@@ -1 +0,0 @@",
+		"-\u202e removed lines are not scanned",
 	}, "\n")
 	got := scanAddedLines(diff)
 	want := object{
-		"invisible_characters": []object{{"file": "a.js", "characters": map[string]int{"RIGHT-TO-LEFT OVERRIDE": 1, "LEFT-TO-RIGHT ISOLATE": 1}}},
-		"long_lines":           []object{{"file": "a.js", "lines": 1, "max_length": 605}},
-		"encoded_blobs":        []object{{"file": "blob.txt", "count": 1}},
+		"invisible_characters": []object{
+			{"file": "a b.txt", "characters": map[string]int{"ZERO WIDTH SPACE": 1}},
+			{"file": "a.js", "characters": map[string]int{
+				"RIGHT-TO-LEFT OVERRIDE": 1, "LEFT-TO-RIGHT ISOLATE": 1, "ZERO WIDTH NO-BREAK SPACE": 1}},
+		},
+		"long_lines":    []object{{"file": "a.js", "lines": 1, "max_length": 605}},
+		"encoded_blobs": []object{{"file": "日.txt", "count": 1}},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("scanAddedLines() =\n%v\nwant\n%v", got, want)
@@ -63,5 +81,65 @@ runs:
 	}
 	if got := actionMetadata(data); !reflect.DeepEqual(got, want) {
 		t.Errorf("actionMetadata() = %v, want %v", got, want)
+	}
+}
+
+// newUpstream creates an upstream repository with a branch and a tag that are
+// both named v1 but point to different commits, and a blobless bare clone of it.
+func newUpstream(t *testing.T) (clone repo, branch, tag string) {
+	t.Helper()
+	dir := t.TempDir()
+	up := dir + "/up"
+	sh := func(args ...string) string {
+		t.Helper()
+		out, err := run("git", append([]string{"-C", up, "-c", "user.name=t", "-c", "user.email=t@example.com"}, args...)...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.TrimSpace(out)
+	}
+	if _, err := run("git", "init", "-q", "-b", "main", up); err != nil {
+		t.Fatal(err)
+	}
+	sh("commit", "-q", "--allow-empty", "-m", "one")
+	tag = sh("rev-parse", "HEAD")
+	sh("tag", "-a", "v1", "-m", "v1")
+	sh("commit", "-q", "--allow-empty", "-m", "two")
+	branch = sh("rev-parse", "HEAD")
+	sh("branch", "v1")
+	clone = repo(dir + "/clone.git")
+	if _, err := run("git", "clone", "-q", "--bare", "--filter=blob:none", "file://"+up, string(clone)); err != nil {
+		t.Fatal(err)
+	}
+	return clone, branch, tag
+}
+
+func TestTrackedRef(t *testing.T) {
+	clone, branch, tag := newUpstream(t)
+	for ref, want := range map[string][2]string{
+		"v1":            {"tag", tag},
+		"refs/heads/v1": {"branch", branch},
+		"refs/tags/v1":  {"tag", tag},
+		"main":          {"branch", branch},
+		"missing":       {"", ""},
+	} {
+		kind, commit, info := trackedRef(clone, ref)
+		if kind != want[0] || commit != want[1] {
+			t.Errorf("trackedRef(%q) = %q %q, want %q %q", ref, kind, commit, want[0], want[1])
+		}
+		if _, ambiguous := info["ambiguous"]; ambiguous != (ref == "v1") {
+			t.Errorf("trackedRef(%q) ambiguous = %v", ref, ambiguous)
+		}
+	}
+}
+
+func TestResolveIgnoresStaleFetchHead(t *testing.T) {
+	clone, branch, _ := newUpstream(t)
+	if got, err := resolve(clone, branch); err != nil || got != branch {
+		t.Fatalf("resolve(%s) = %q, %v", branch, got, err)
+	}
+	clone.out("fetch", "--quiet", "origin", branch) // leave FETCH_HEAD pointing at an existing commit
+	if got, err := resolve(clone, "no-such-ref"); err == nil {
+		t.Errorf("resolve(no-such-ref) = %q, want an error", got)
 	}
 }

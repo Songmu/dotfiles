@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -37,18 +38,18 @@ var (
 
 // opaqueChanges reports changes that are hard to review by reading a diff,
 // across all files including generated ones.
-func opaqueChanges(clone repo, oldRev, newRev string) (object, error) {
-	numstat, err := clone.git("diff", "--numstat", oldRev, newRev)
+func opaqueChanges(clone repo, base, newRev string) (object, error) {
+	numstat, err := clone.git("diff", "--numstat", "-z", "--no-renames", base, newRev)
 	if err != nil {
 		return nil, err
 	}
 	binary := []string{}
-	for _, line := range strings.Split(numstat, "\n") {
-		if f := strings.SplitN(line, "\t", 3); len(f) == 3 && f[0] == "-" && f[1] == "-" {
+	for _, rec := range splitNUL(numstat) {
+		if f := strings.SplitN(rec, "\t", 3); len(f) == 3 && f[0] == "-" && f[1] == "-" {
 			binary = append(binary, f[2])
 		}
 	}
-	diff, err := clone.git("diff", "--no-ext-diff", "--no-textconv", "-U0", oldRev, newRev)
+	diff, err := clone.git("diff", "--no-ext-diff", "--no-textconv", "--no-renames", "-U0", base, newRev)
 	if err != nil {
 		return nil, err
 	}
@@ -63,21 +64,54 @@ type lineStats struct {
 	encoded   int
 }
 
+var hunkHeader = regexp.MustCompile(`^@@ -[0-9,]+ \+([0-9]+)(?:,[0-9]+)? @@`)
+
+// diffPath returns the path in a "+++ " header, decoding Git's C-style quoting.
+func diffPath(header string) string {
+	p := strings.TrimPrefix(header, "+++ ")
+	if strings.HasPrefix(p, `"`) {
+		if u, err := strconv.Unquote(p); err == nil {
+			p = u
+		}
+	} else {
+		// Git ends an unquoted path that contains a space with a tab.
+		p = strings.TrimSuffix(p, "\t")
+	}
+	if p == "/dev/null" {
+		return ""
+	}
+	return strings.TrimPrefix(p, "b/")
+}
+
+// scanAddedLines scans the added lines of a patch. File headers are only
+// recognized outside hunks, so added content that starts with "++" cannot end
+// the scan of a file.
 func scanAddedLines(diff string) object {
 	stats := map[string]*lineStats{}
 	file := ""
+	inHunk := false
+	newLine := 0
 	for _, line := range strings.Split(diff, "\n") {
-		if strings.HasPrefix(line, "+++ ") {
-			file = strings.TrimPrefix(line, "+++ b/")
-			if file == line {
-				file = "" // /dev/null
+		switch {
+		case strings.HasPrefix(line, "diff --git "):
+			inHunk, file = false, ""
+			continue
+		case !inHunk && strings.HasPrefix(line, "+++ "):
+			file = diffPath(line)
+			continue
+		case strings.HasPrefix(line, "@@ "):
+			if m := hunkHeader.FindStringSubmatch(line); m != nil {
+				newLine, _ = strconv.Atoi(m[1])
+				inHunk = true
 			}
 			continue
 		}
-		if file == "" || !strings.HasPrefix(line, "+") {
+		if !inHunk || file == "" || !strings.HasPrefix(line, "+") {
 			continue
 		}
 		added := line[1:]
+		lineNo := newLine
+		newLine++
 		st := stats[file]
 		if st == nil {
 			st = &lineStats{invisible: map[string]int{}}
@@ -85,7 +119,7 @@ func scanAddedLines(diff string) object {
 		}
 		for _, c := range invisible {
 			n := strings.Count(added, string(c.char))
-			if c.char == '\ufeff' && strings.HasPrefix(added, "\ufeff") {
+			if c.char == '\ufeff' && lineNo == 1 && strings.HasPrefix(added, "\ufeff") {
 				n-- // a byte order mark at the start of a file is common
 			}
 			if n > 0 {
@@ -123,15 +157,21 @@ func scanAddedLines(diff string) object {
 	return object{"invisible_characters": invisibleChars, "long_lines": longLines, "encoded_blobs": encoded}
 }
 
-func show(clone repo, rev, file string) []byte {
+// fileAt reads a file at rev. It returns nil data when the file does not exist
+// there, and an error when the file exists but cannot be read, for example
+// because the blob could not be fetched into the partial clone.
+func fileAt(clone repo, rev, file string) ([]byte, error) {
 	if rev == "" {
-		return nil
+		return nil, nil
+	}
+	if strings.TrimSpace(clone.out("ls-tree", "--name-only", rev, "--", file)) == "" {
+		return nil, nil
 	}
 	out, err := clone.git("show", rev+":"+file)
 	if err != nil {
-		return nil
+		return nil, err
 	}
-	return []byte(out)
+	return []byte(out), nil
 }
 
 // mutableReference reports whether an action or image reference can change
@@ -203,24 +243,30 @@ func isEmpty(v any) bool {
 	return ok && len(o) == 0
 }
 
+// readMetadata reads file at rev and parses it, recording read failures as
+// errors instead of treating the file as absent.
+func readMetadata(clone repo, rev, file string, parse func([]byte) any) any {
+	data, err := fileAt(clone, rev, file)
+	if err != nil {
+		return object{"error": fmt.Sprintf("cannot read %s at %s: %v", file, rev, err)}
+	}
+	return parse(data)
+}
+
 // indirectDependencies records action metadata and package install scripts at
 // both commits, for files that exist at the new commit.
-func indirectDependencies(clone repo, oldRev, newRev string) (object, error) {
-	names, err := clone.git("ls-tree", "-r", "--name-only", newRev)
-	if err != nil {
-		return nil, err
-	}
+func indirectDependencies(clone repo, oldRev, newRev string, files []string) (object, error) {
 	actions, scripts := []object{}, []object{}
-	for _, name := range strings.Split(strings.TrimSpace(names), "\n") {
-		if name == "" || strings.Contains(name, "node_modules/") {
+	for _, name := range files {
+		if strings.Contains(name, "node_modules/") {
 			continue
 		}
 		switch path.Base(name) {
 		case "action.yml", "action.yaml":
-			old, new := actionMetadata(show(clone, oldRev, name)), actionMetadata(show(clone, newRev, name))
+			old, new := readMetadata(clone, oldRev, name, actionMetadata), readMetadata(clone, newRev, name, actionMetadata)
 			actions = append(actions, object{"file": name, "old": old, "new": new, "changed": !reflect.DeepEqual(old, new)})
 		case "package.json":
-			old, new := packageInstallScripts(show(clone, oldRev, name)), packageInstallScripts(show(clone, newRev, name))
+			old, new := readMetadata(clone, oldRev, name, packageInstallScripts), readMetadata(clone, newRev, name, packageInstallScripts)
 			if !isEmpty(old) || !isEmpty(new) {
 				scripts = append(scripts, object{"file": name, "old": old, "new": new, "changed": !reflect.DeepEqual(old, new)})
 			}
@@ -229,11 +275,10 @@ func indirectDependencies(clone repo, oldRev, newRev string) (object, error) {
 	return object{"actions": actions, "install_scripts": scripts}, nil
 }
 
-func releasePipelineChanges(nameOnly string) []string {
+func releasePipelineChanges(changed []string) []string {
 	files := []string{}
-	for _, f := range strings.Split(strings.TrimSpace(nameOnly), "\n") {
+	for _, f := range changed {
 		switch base := path.Base(f); {
-		case f == "":
 		case strings.HasPrefix(f, ".github/"), strings.HasPrefix(f, ".goreleaser"), releaseFile.MatchString(f),
 			base == "Makefile", base == "Dockerfile", base == "action.yml", base == "action.yaml":
 			files = append(files, f)
@@ -247,6 +292,7 @@ func freshness(owner, name string, clone repo, newRev, ref, refKind string) obje
 	if ref == "" || refKind != "tag" {
 		return info
 	}
+	ref = strings.TrimPrefix(ref, "refs/tags/")
 	info["tag_created_at"] = nullable(strings.TrimSpace(clone.out("for-each-ref", "--format=%(creatordate:iso-strict)", "refs/tags/"+ref)))
 	var release struct {
 		PublishedAt string `json:"published_at"`
@@ -269,22 +315,51 @@ func freshness(owner, name string, clone repo, newRev, ref, refKind string) obje
 
 type advisory struct {
 	GHSAID          string `json:"ghsa_id"`
+	Type            string `json:"type"`
 	Severity        string `json:"severity"`
 	Summary         string `json:"summary"`
 	PublishedAt     string `json:"published_at"`
 	HTMLURL         string `json:"html_url"`
 	Vulnerabilities []struct {
-		VulnerableVersionRange any `json:"vulnerable_version_range"`
-		PatchedVersions        any `json:"patched_versions"`
+		VulnerableVersionRange *string `json:"vulnerable_version_range"`
+		// Repository advisories list fixed versions in patched_versions, and
+		// global advisories in first_patched_version.
+		PatchedVersions     *string `json:"patched_versions"`
+		FirstPatchedVersion *string `json:"first_patched_version"`
 	} `json:"vulnerabilities"`
 }
 
+func (a advisory) item(source string) object {
+	vulns := []object{}
+	for _, v := range a.Vulnerabilities {
+		patched := v.PatchedVersions
+		if patched == nil || *patched == "" {
+			patched = v.FirstPatchedVersion
+		}
+		vulns = append(vulns, object{"vulnerable_version_range": v.VulnerableVersionRange, "patched_versions": patched})
+	}
+	return object{"source": source, "ghsa_id": a.GHSAID, "type": nullable(a.Type), "severity": a.Severity,
+		"summary": a.Summary, "published_at": a.PublishedAt, "html_url": a.HTMLURL, "vulnerabilities": vulns}
+}
+
+func hasPatchedVersion(item object) bool {
+	for _, v := range item["vulnerabilities"].([]object) {
+		if p, ok := v["patched_versions"].(*string); ok && p != nil && *p != "" {
+			return true
+		}
+	}
+	return false
+}
+
 // advisories lists the repository's published security advisories and, for
-// actions, the reviewed GitHub advisories.
+// actions, the reviewed and malware GitHub advisories.
 func advisories(owner, name string, isAction bool) object {
 	paths := [][2]string{{"repository", fmt.Sprintf("repos/%s/%s/security-advisories?state=published&per_page=100", owner, name)}}
 	if isAction {
-		paths = append(paths, [2]string{"github", fmt.Sprintf("advisories?ecosystem=actions&affects=%s/%s&per_page=100", owner, name)})
+		for _, t := range []string{"reviewed", "malware"} {
+			paths = append(paths, [2]string{"github",
+				fmt.Sprintf("advisories?type=%s&ecosystem=actions&affects=%s/%s&per_page=100", t, owner, name)})
+		}
 	}
 	items := []object{}
 	index := map[string]int{}
@@ -292,21 +367,18 @@ func advisories(owner, name string, isAction bool) object {
 	for _, p := range paths {
 		var list []advisory
 		if msg := ghAPI(p[1], &list); msg != "" {
-			errs[p[0]] = msg
+			errs[p[1]] = msg
 			continue
 		}
 		for _, a := range list {
-			vulns := []object{}
-			for _, v := range a.Vulnerabilities {
-				vulns = append(vulns, object{"vulnerable_version_range": v.VulnerableVersionRange, "patched_versions": v.PatchedVersions})
-			}
-			item := object{"source": p[0], "ghsa_id": a.GHSAID, "severity": a.Severity, "summary": a.Summary,
-				"published_at": a.PublishedAt, "html_url": a.HTMLURL, "vulnerabilities": vulns}
-			if i, ok := index[a.GHSAID]; ok {
-				items[i] = item
-			} else {
+			item := a.item(p[0])
+			i, seen := index[a.GHSAID]
+			switch {
+			case !seen:
 				index[a.GHSAID] = len(items)
 				items = append(items, item)
+			case !hasPatchedVersion(items[i]) && hasPatchedVersion(item):
+				items[i] = item
 			}
 		}
 	}

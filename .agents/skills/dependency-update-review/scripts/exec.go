@@ -21,8 +21,12 @@ func run(name string, args ...string) (string, error) {
 type repo string
 
 // git runs git against the bare clone and returns its output, or an error.
+// Fixed settings keep paths unquoted and diff prefixes predictable regardless
+// of the user's Git configuration.
 func (r repo) git(args ...string) (string, error) {
-	return run("git", append([]string{"--git-dir=" + string(r)}, args...)...)
+	base := []string{"--git-dir=" + string(r), "-c", "core.quotePath=false", "-c", "diff.noprefix=false",
+		"-c", "diff.mnemonicPrefix=false", "-c", "diff.relative=false", "-c", "color.ui=never"}
+	return run("git", append(base, args...)...)
 }
 
 // out runs git and returns its output, ignoring failures like Python's check=False.

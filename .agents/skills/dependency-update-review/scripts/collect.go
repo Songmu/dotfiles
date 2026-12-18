@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -99,9 +100,12 @@ func resolve(clone repo, rev string) (string, error) {
 	if out, err := clone.git("rev-parse", "--verify", "--quiet", rev+"^{commit}"); err == nil {
 		return strings.TrimSpace(out), nil
 	}
-	clone.out("fetch", "--quiet", "origin", rev)
-	if out, err := clone.git("rev-parse", "--verify", "--quiet", "FETCH_HEAD^{commit}"); err == nil {
-		return strings.TrimSpace(out), nil
+	// Only trust FETCH_HEAD when this fetch succeeded; otherwise it may still
+	// hold the result of an earlier fetch.
+	if _, err := clone.git("fetch", "--quiet", "origin", rev); err == nil {
+		if out, err := clone.git("rev-parse", "--verify", "--quiet", "FETCH_HEAD^{commit}"); err == nil {
+			return strings.TrimSpace(out), nil
+		}
 	}
 	return "", fmt.Errorf("cannot resolve %q in the upstream repository", rev)
 }
@@ -112,6 +116,56 @@ func nullable(s string) any {
 	}
 	return s
 }
+
+// trackedRef finds the branch or tag that the pin follows. A fully qualified
+// ref selects its kind; a short name that matches both a branch and a tag is
+// reported as ambiguous and resolved to the tag, as Git and GitHub Actions do.
+func trackedRef(clone repo, ref string) (kind, commit string, info object) {
+	info = object{"name": nullable(ref), "kind": nil, "current_commit": nil}
+	if ref == "" {
+		return "", "", info
+	}
+	branchOf := func(name string) string {
+		if f := strings.Fields(clone.out("ls-remote", "origin", "refs/heads/"+name)); len(f) > 0 {
+			return f[0]
+		}
+		return ""
+	}
+	tagOf := func(name string) string {
+		// The peeled commit of an annotated tag is listed after the tag object.
+		f := strings.Fields(clone.out("ls-remote", "origin", "refs/tags/"+name, "refs/tags/"+name+"^{}"))
+		if len(f) >= 2 {
+			return f[len(f)-2]
+		}
+		return ""
+	}
+	var branch, tag string
+	switch {
+	case strings.HasPrefix(ref, "refs/heads/"):
+		branch = branchOf(strings.TrimPrefix(ref, "refs/heads/"))
+	case strings.HasPrefix(ref, "refs/tags/"):
+		tag = tagOf(strings.TrimPrefix(ref, "refs/tags/"))
+	default:
+		branch, tag = branchOf(ref), tagOf(ref)
+		if branch != "" && tag != "" {
+			info["ambiguous"] = object{"branch": branch, "tag": tag}
+		}
+	}
+	switch {
+	case tag != "":
+		kind, commit = "tag", tag
+	case branch != "":
+		kind, commit = "branch", branch
+	}
+	if commit != "" {
+		clone.out("fetch", "--quiet", "origin", commit)
+	}
+	info["kind"], info["current_commit"] = nullable(kind), nullable(commit)
+	return kind, commit, info
+}
+
+// emptyTree is Git's empty tree object, used as the baseline for a new dependency.
+const emptyTree = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
 func describe(info object, clone repo, owner, name, ref, oldRev, newRev, outDir string) error {
 	var meta struct {
@@ -132,21 +186,8 @@ func describe(info object, clone repo, owner, name, ref, oldRev, newRev, outDir 
 		}
 	}
 
-	var refKind, refHead string
-	if ref != "" {
-		heads := strings.Fields(clone.out("ls-remote", "origin", "refs/heads/"+ref))
-		tags := strings.Fields(clone.out("ls-remote", "origin", "refs/tags/"+ref, "refs/tags/"+ref+"^{}"))
-		switch {
-		case len(heads) > 0:
-			refKind, refHead = "branch", heads[0]
-		case len(tags) >= 2:
-			refKind, refHead = "tag", tags[len(tags)-2] // the peeled commit of an annotated tag comes last
-		}
-		if refHead != "" {
-			clone.out("fetch", "--quiet", "origin", refHead)
-		}
-	}
-	info["tracked_ref"] = object{"name": nullable(ref), "kind": nullable(refKind), "current_commit": nullable(refHead)}
+	refKind, refHead, refInfo := trackedRef(clone, ref)
+	info["tracked_ref"] = refInfo
 	info["ancestry"] = object{
 		"old_is_ancestor_of_new":         isAncestor(clone, oldRev, newRev),
 		"old_reachable_from_tracked_ref": isAncestor(clone, oldRev, refHead),
@@ -155,72 +196,123 @@ func describe(info object, clone repo, owner, name, ref, oldRev, newRev, outDir 
 	}
 	info["containing_refs"] = object{"old": containingRefs(clone, oldRev), "new": containingRefs(clone, newRev)}
 	info["freshness"] = freshness(owner, name, clone, newRev, ref, refKind)
-	isAction := show(clone, newRev, "action.yml") != nil || show(clone, newRev, "action.yaml") != nil
-	info["advisories"] = advisories(owner, name, isAction)
 
-	if oldRev == "" {
-		return nil
-	}
-
-	rng := oldRev + ".." + newRev
-	commits, err := commitsInRange(clone, oldRev, rng)
+	files, err := treeFiles(clone, newRev)
 	if err != nil {
 		return err
 	}
-	addVerification(commits, owner, name, oldRev, newRev)
-	unavailable := 0
-	for _, c := range commits {
-		if c["verification"] == nil {
-			unavailable++
+	isAction := false
+	for _, f := range files {
+		if base := path.Base(f); base == "action.yml" || base == "action.yaml" {
+			isAction = true
+			break
 		}
 	}
-	info["fast_forward"] = isAncestor(clone, oldRev, newRev)
-	info["commits"] = commits
-	info["verification_unavailable"] = unavailable
-	info["commit_count"] = len(commits)
-	info["compare_url"] = fmt.Sprintf("https://github.com/%s/%s/compare/%s...%s", owner, name, oldRev, newRev)
-	if info["dates_out_of_order"], err = datesOutOfOrder(clone, rng); err != nil {
-		return err
-	}
-	if info["changed_files"], err = clone.git("diff", "--no-ext-diff", "--no-textconv", "--stat=200", oldRev, newRev); err != nil {
-		return err
+	info["advisories"] = advisories(owner, name, isAction)
+
+	base := oldRev
+	if oldRev == "" {
+		base = emptyTree
+		info["baseline"] = "empty tree"
+	} else {
+		rng := oldRev + ".." + newRev
+		commits, err := commitsInRange(clone, oldRev, rng)
+		if err != nil {
+			return err
+		}
+		addVerification(commits, owner, name, oldRev, newRev)
+		unavailable := 0
+		for _, c := range commits {
+			if c["verification"] == nil {
+				unavailable++
+			}
+		}
+		info["fast_forward"] = isAncestor(clone, oldRev, newRev)
+		info["commits"] = commits
+		info["verification_unavailable"] = unavailable
+		info["commit_count"] = len(commits)
+		info["compare_url"] = fmt.Sprintf("https://github.com/%s/%s/compare/%s...%s", owner, name, oldRev, newRev)
+		if info["dates_out_of_order"], err = datesOutOfOrder(clone, rng); err != nil {
+			return err
+		}
+		log, err := clone.git("log", "--stat", "--format=fuller", rng)
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(outDir, "log.txt"), []byte(log), 0o644); err != nil {
+			return err
+		}
 	}
 
+	if info["changed_files"], err = clone.git("diff", "--no-ext-diff", "--no-textconv", "--stat=200", base, newRev); err != nil {
+		return err
+	}
 	include, exclude := []string{}, []string{}
 	for _, g := range generated {
 		include = append(include, ":(glob)"+g)
 		exclude = append(exclude, ":(glob,exclude)"+g)
 	}
-	if gen := clone.out(append([]string{"diff", "--stat=200", oldRev, newRev, "--"}, include...)...); gen != "" {
-		info["generated_files_not_diffed"] = gen
-	}
-	diff, err := clone.git(append([]string{"diff", "--no-ext-diff", "--no-textconv", oldRev, newRev, "--", "."}, exclude...)...)
+	main, err := writePatch(clone, filepath.Join(outDir, "diff.patch"), base, newRev, append([]string{"."}, exclude...))
 	if err != nil {
 		return err
 	}
-	info["diff_bytes"] = len(diff)
-	info["diff_truncated"] = len(diff) > maxDiffBytes
-	if len(diff) > maxDiffBytes {
+	info["diff_bytes"], info["diff_truncated"] = main.bytes, main.truncated
+	if gen := clone.out(append([]string{"diff", "--stat=200", base, newRev, "--"}, include...)...); gen != "" {
+		info["generated_files_not_diffed"] = gen
+		g, err := writePatch(clone, filepath.Join(outDir, "generated.patch"), base, newRev, include)
+		if err != nil {
+			return err
+		}
+		info["generated_diff_bytes"], info["generated_diff_truncated"] = g.bytes, g.truncated
+	}
+
+	if info["opaque_changes"], err = opaqueChanges(clone, base, newRev); err != nil {
+		return err
+	}
+	if info["indirect_dependencies"], err = indirectDependencies(clone, oldRev, newRev, files); err != nil {
+		return err
+	}
+	names, err := clone.git("diff", "-z", "--name-only", "--no-renames", base, newRev)
+	if err != nil {
+		return err
+	}
+	info["release_pipeline_changes"] = releasePipelineChanges(splitNUL(names))
+	return nil
+}
+
+type patchSize struct {
+	bytes     int
+	truncated bool
+}
+
+func writePatch(clone repo, file, base, newRev string, pathspec []string) (patchSize, error) {
+	diff, err := clone.git(append([]string{"diff", "--no-ext-diff", "--no-textconv", base, newRev, "--"}, pathspec...)...)
+	if err != nil {
+		return patchSize{}, err
+	}
+	size := patchSize{bytes: len(diff), truncated: len(diff) > maxDiffBytes}
+	if size.truncated {
 		diff = diff[:maxDiffBytes]
 	}
-	if err := os.WriteFile(filepath.Join(outDir, "diff.patch"), []byte(diff), 0o644); err != nil {
-		return err
-	}
-	log, err := clone.git("log", "--stat", "--format=fuller", rng)
+	return size, os.WriteFile(file, []byte(diff), 0o644)
+}
+
+func treeFiles(clone repo, rev string) ([]string, error) {
+	out, err := clone.git("ls-tree", "-r", "-z", "--name-only", rev)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if err := os.WriteFile(filepath.Join(outDir, "log.txt"), []byte(log), 0o644); err != nil {
-		return err
+	return splitNUL(out), nil
+}
+
+func splitNUL(s string) []string {
+	parts := []string{}
+	for _, p := range strings.Split(s, "\x00") {
+		if p != "" {
+			parts = append(parts, p)
+		}
 	}
-	if info["opaque_changes"], err = opaqueChanges(clone, oldRev, newRev); err != nil {
-		return err
-	}
-	if info["indirect_dependencies"], err = indirectDependencies(clone, oldRev, newRev); err != nil {
-		return err
-	}
-	info["release_pipeline_changes"] = releasePipelineChanges(clone.out("diff", "--name-only", oldRev, newRev))
-	return nil
+	return parts
 }
 
 func isAncestor(clone repo, older, newer string) any {
