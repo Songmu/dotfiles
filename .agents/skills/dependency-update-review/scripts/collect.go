@@ -32,10 +32,11 @@ func runCollect(args []string) error {
 	fs := flag.NewFlagSet("collect", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	ref := fs.String("ref", "", "branch or release tag that the pin tracks")
-	if err := fs.Parse(args); err != nil || fs.NArg() != 4 {
-		return errors.New("usage: collect [--ref REF] OUT_DIR OWNER/REPO OLD NEW")
+	outDir := fs.String("out", "", "output directory; a new temporary directory by default")
+	if err := fs.Parse(args); err != nil || fs.NArg() != 3 {
+		return errors.New("usage: collect [--ref REF] [--out DIR] OWNER/REPO OLD NEW")
 	}
-	outDir, repository, old, new := fs.Arg(0), fs.Arg(1), fs.Arg(2), fs.Arg(3)
+	repository, old, new := fs.Arg(0), fs.Arg(1), fs.Arg(2)
 	owner, name, found := strings.Cut(repository, "/")
 	if !found || owner == "" || name == "" || strings.Contains(name, "/") {
 		return fmt.Errorf("invalid repository: %s", repository)
@@ -74,17 +75,23 @@ func runCollect(args []string) error {
 		"new_rev":          newRev,
 		"resolved_by_name": byName,
 	}
-	if err := os.MkdirAll(outDir, 0o755); err != nil {
+	if *outDir == "" {
+		if *outDir, err = os.MkdirTemp("", "dependency-update-review-"); err != nil {
+			return err
+		}
+	} else if err := os.MkdirAll(*outDir, 0o755); err != nil {
 		return err
 	}
-	if err := describe(info, clone, owner, name, *ref, oldRev, newRev, outDir); err != nil {
+	if *outDir, err = filepath.Abs(*outDir); err != nil {
 		return err
 	}
-	summary := filepath.Join(outDir, "summary.json")
-	if err := writeJSON(summary, info); err != nil {
+	if err := describe(info, clone, owner, name, *ref, oldRev, newRev, *outDir); err != nil {
 		return err
 	}
-	fmt.Printf("Wrote %s.\n", summary)
+	if err := writeJSON(filepath.Join(*outDir, "summary.json"), info); err != nil {
+		return err
+	}
+	fmt.Println(*outDir)
 	return nil
 }
 

@@ -23,10 +23,10 @@ Specify commits as full SHAs whenever possible. A tag or branch name resolves to
 Unless the caller has already collected the data, run the bundled Go program in this skill's `scripts` directory, which is its own module. It needs Go, git, and an authenticated `gh` CLI. Replace `SKILL_DIR` with this skill's directory:
 
 ```sh
-go -C SKILL_DIR/scripts run . collect [--ref REF] OUT_DIR OWNER/REPO OLD NEW
+go -C SKILL_DIR/scripts run . collect [--ref REF] [--out DIR] OWNER/REPO OLD NEW
 ```
 
-Pass `-` as `OLD` when there is no old commit, and use a fresh temporary directory (for example from `mktemp -d`) as `OUT_DIR`. Give `OUT_DIR` as an absolute path, because `go -C` changes the working directory. The program clones the repository without blobs and only reads it. It writes:
+Pass `-` as `OLD` when there is no old commit. The program writes to a new temporary directory unless `--out` names one (give it as an absolute path, because `go -C` changes the working directory), and prints the directory's absolute path; this is `OUT_DIR` below. It clones the repository without blobs and only reads it. It writes:
 
 - `OUT_DIR/summary.json` with:
   - `old_rev` and `new_rev`: the resolved commit SHAs.

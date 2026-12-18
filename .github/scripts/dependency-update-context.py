@@ -103,7 +103,7 @@ def build_upstream_context():
 
 
 def describe(binary, owner, repo, ref, old_rev, new_rev, out):
-    args = [str(binary), "collect", str(out.resolve()), f"{owner}/{repo}", old_rev or "-", new_rev]
+    args = [str(binary), "collect", "--out", str(out.resolve()), f"{owner}/{repo}", old_rev or "-", new_rev]
     if ref:
         args[2:2] = ["--ref", ref]
     run(*args)
