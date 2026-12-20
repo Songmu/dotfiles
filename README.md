@@ -42,6 +42,20 @@ Git operations against this public repository and its public dependencies use
 HTTPS. Set up GitHub authentication separately if you need to push. Before
 committing, also configure the SSH signing key expected by `.gitconfig`.
 
+### Migrating from the zplug and vim-plug setup
+
+Older checkouts managed Zsh plugins with a zplug submodule, Vim plugins with
+vim-plug, and links with `create_link.sh`. After pulling, remove the leftovers
+from the repository root, then run `make`. If mise refuses to overwrite an
+existing file, merge any local settings into the repository and rerun with
+`mise dot apply --force`.
+
+```sh
+git config --remove-section submodule..zplug
+rm -rf .zplug .git/modules/.zplug ~/.zplug ~/.vim/plugged
+find ~ -maxdepth 1 -type l ! -exec test -e {} \; -print  # review, then delete stale links
+```
+
 ## Vim and Zsh plugins
 
 [`flake.nix`](flake.nix) declares each plugin as a non-flake input that tracks

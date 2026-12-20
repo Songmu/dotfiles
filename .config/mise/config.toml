@@ -4,5 +4,9 @@ bun = "latest"
 go = "latest"
 "go:golang.org/x/tools/cmd/goimports" = "latest"
 golangci-lint = "latest"
+node = "latest"
 rust = "latest"
 shellcheck = "latest"
+
+[settings]
+idiomatic_version_file_enable_tools = ["node"]
