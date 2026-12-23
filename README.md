@@ -108,18 +108,19 @@ repository. Global mise tools use `latest`; pin a version in a project's
 `mise.toml` when it needs to match CI or be reproducible.
 
 Dependabot proposes weekly updates for Nix flake inputs and GitHub Actions,
-after a one-day cooldown. Copilot code review skips lockfiles, so the
-[dependabot-review](.github/workflows/dependabot-review.md) agentic workflow
-reviews the upstream changes, their release notes, and their compatibility with
-this repository using the
+after a one-day cooldown. Copilot code review skips lockfiles, so for Nix
+updates the [dependabot-review](.github/workflows/dependabot-review.md) agentic
+workflow reviews the upstream changes, their release notes, and their
+compatibility with this repository using the
 [dependency-update-review](.agents/skills/dependency-update-review/SKILL.md)
-Agent Skill. It posts
-a pull request review that starts with a risk level: 🟢 low risk, 🔵 needs a
-closer look, 🟡 changes recommended, or 🔴 high risk. It requests changes for
-🟡 and 🔴. After merging Nix updates, pull and run `make` to apply the new
-commits. To update a plugin manually, run `nix flake update <input>` and review
-the upstream changes before committing the lockfile, for example by asking a
-coding agent to use the skill.
+Agent Skill. It posts a pull request review that starts with a risk level:
+🟢 low risk, 🔵 needs a closer look, 🟡 changes recommended, or 🔴 high risk.
+It requests changes for 🟡 and 🔴. The workflow does not run for GitHub Actions
+updates; ask a coding agent to use the skill when one needs a closer look.
+After merging Nix updates, pull and run `make` to apply the new commits. To
+update a plugin manually, run `nix flake update <input>` and review the
+upstream changes before committing the lockfile, for example by asking a coding
+agent to use the skill.
 
 `dependabot-review` is a [gh-aw](https://github.github.com/gh-aw/) workflow.
 After editing its Markdown source, run `gh aw compile --actions-lock` and commit
