@@ -87,7 +87,7 @@ func runCollect(args []string) error {
 		return err
 	}
 	// A reused directory must not mix earlier results with this run's.
-	for _, f := range []string{"summary.json", "diff.patch", "generated.patch", "log.txt"} {
+	for _, f := range []string{"summary.json", "diff.patch", "generated.patch", "release-notes.md", "log.txt"} {
 		if err := os.Remove(filepath.Join(*outDir, f)); err != nil && !os.IsNotExist(err) {
 			return err
 		}
@@ -226,6 +226,7 @@ func describe(info object, clone repo, owner, name, ref, oldRev, newRev, outDir 
 		}
 	}
 	info["advisories"] = advisories(owner, name, isAction)
+	info["release_notes"] = releaseNotes(clone, owner, name, oldRev, newRev, outDir)
 
 	base, history := oldRev, oldRev
 	var commits []object
@@ -252,7 +253,6 @@ func describe(info object, clone repo, owner, name, ref, oldRev, newRev, outDir 
 	info["commit_count"] = len(commits)
 	if oldRev != "" {
 		rng := oldRev + ".." + newRev
-		info["fast_forward"] = isAncestor(clone, oldRev, newRev)
 		info["compare_url"] = fmt.Sprintf("https://github.com/%s/%s/compare/%s...%s", owner, name, oldRev, newRev)
 		if info["dates_out_of_order"], err = datesOutOfOrder(clone, rng); err != nil {
 			return err

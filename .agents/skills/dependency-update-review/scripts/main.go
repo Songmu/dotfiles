@@ -15,7 +15,7 @@ const usage = `usage:
   collect [--ref REF] [--out DIR] OWNER/REPO OLD NEW
       Compare OWNER/REPO between the OLD and NEW commits (prefer full SHAs;
       pass "-" as OLD when there is none) and write summary.json, diff.patch,
-      and log.txt to DIR, a new temporary directory by default. Prints the
+      generated.patch, release-notes.md, and log.txt to DIR, a new temporary directory by default. Prints the
       absolute path of the directory. Requires git and an authenticated gh
       CLI. Upstream code is only read, never executed.
   summarize OUT_DIR
