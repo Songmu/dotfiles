@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Collect upstream context for dependency lockfile changes between two commits.
+"""Collect upstream context for Nix flake input changes between two commits.
 
 Usage: dependency-update-context.py OUT_DIR BASE_SHA HEAD_SHA
 
-Reads flake.lock and .github/workflows/actions.lock at both commits through the
-GitHub API, then runs the dependency-update-review skill's Go program for each
-changed dependency to record its provenance signals and exact diff. Requires Go.
-Upstream code is only read, never executed. Writes OUT_DIR/summary.json and,
-per changed dependency, OUT_DIR/<ecosystem>/<name>/ with the files that the
-skill describes, such as summary.json, diff.patch, and release-notes.md.
+Reads flake.lock at both commits through the GitHub API, then runs the
+dependency-update-review skill's Go program for each changed input to record
+its provenance signals and exact diff. Requires Go. Upstream code is only read,
+never executed. Writes OUT_DIR/summary.json and, per changed input,
+OUT_DIR/nix/<name>/ with the files that the skill describes, such as
+summary.json, diff.patch, and release-notes.md.
 """
 
 import base64
@@ -62,41 +62,6 @@ def lock_inputs(repository, sha):
     return inputs
 
 
-def action_deps(repository, sha):
-    """Parse the dependencies section of the machine-generated actions.lock."""
-    content = read_file(repository, ".github/workflows/actions.lock", sha)
-    deps = {}
-    if content is None:
-        return deps
-    key = None
-    in_deps = False
-    for line in content.splitlines():
-        if line.startswith("dependencies:"):
-            in_deps = True
-            continue
-        if in_deps and re.match(r"\S", line):
-            break
-        if not in_deps:
-            continue
-        m = re.match(r"^ {4}'([^']+)':$", line)
-        if m:
-            key = m.group(1)
-            deps[key] = {}
-            continue
-        m = re.match(r"^ {8}([a-z_]+): '?([^']*)'?$", line)
-        if m and key:
-            value = m.group(2)
-            if m.group(1) == "commit":
-                value = value.removeprefix("sha1-")
-            deps[key][m.group(1)] = value
-    by_repo = {}
-    for key, dep in deps.items():
-        owner, repo = key.split("@", 1)[0].split("/")[:2]
-        dep["uses"] = key
-        by_repo.setdefault(f"{owner}/{repo}", []).append(dep)
-    return by_repo
-
-
 def build_upstream_context():
     binary = Path(tempfile.mkdtemp(prefix="upstream-context-")) / "upstream-context"
     run("go", "-C", str(SKILL_SCRIPTS), "build", "-o", str(binary), ".")
@@ -146,38 +111,6 @@ def nix_changes(binary, repository, base_sha, head_sha, out_dir):
     return changes
 
 
-def action_changes(binary, repository, base_sha, head_sha, out_dir):
-    base, head = action_deps(repository, base_sha), action_deps(repository, head_sha)
-    changes = []
-    for name in sorted(base.keys() | head.keys()):
-        b = sorted(base.get(name, []), key=lambda d: d["uses"])
-        h = sorted(head.get(name, []), key=lambda d: d["uses"])
-        if b == h:
-            continue
-        change = {
-            "ecosystem": "github-actions",
-            "name": name,
-            "status": "added" if not b else "removed" if not h else "changed",
-            "base": b, "head": h,
-        }
-        if len(b) > 1 or len(h) > 1:
-            change["note"] = "several versions of this action are locked; review each pin manually"
-        if b and h:
-            change["source_changed"] = (b[0].get("owner_id"), b[0].get("repo_id")) != (h[0].get("owner_id"), h[0].get("repo_id"))
-        if h:
-            owner, repo = name.split("/")
-            old_rev = b[0].get("commit") if b and not change.get("source_changed") else None
-            try:
-                change["upstream"] = describe(
-                    binary,
-                    owner, repo, h[0].get("ref"), old_rev, h[0].get("commit"),
-                    out_dir / "github-actions" / name.replace("/", "__"))
-            except Exception as e:  # keep going so other dependencies are still reported
-                change["error"] = str(e)
-        changes.append(change)
-    return changes
-
-
 def main():
     out_dir, base_sha, head_sha = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
     repository = os.environ["GITHUB_REPOSITORY"]
@@ -188,7 +121,6 @@ def main():
 
     binary = build_upstream_context()
     changes = nix_changes(binary, repository, base_sha, head_sha, out_dir)
-    changes += action_changes(binary, repository, base_sha, head_sha, out_dir)
     summary = {"repository": repository, "base_sha": base_sha, "head_sha": head_sha, "changes": changes}
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(f"Wrote {out_dir / 'summary.json'} with {len(changes)} changed dependencies.")
