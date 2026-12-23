@@ -2,6 +2,7 @@ package main
 
 import (
 	"reflect"
+	"sort"
 	"strings"
 	"testing"
 )
@@ -139,6 +140,46 @@ func TestTrackedRefRecordsLookupErrors(t *testing.T) {
 	clone.out("remote", "set-url", "origin", "file:///nonexistent")
 	if kind, _, info := trackedRef(clone, "v1"); kind != "" || info["errors"] == nil {
 		t.Errorf("trackedRef() = %q, %v; want no kind and errors", kind, info)
+	}
+}
+
+func TestTagsInRange(t *testing.T) {
+	up := t.TempDir()
+	sh := func(args ...string) string {
+		t.Helper()
+		out, err := run("git", append([]string{"-C", up, "-c", "user.name=t", "-c", "user.email=t@example.com",
+			"-c", "commit.gpgSign=false", "-c", "tag.gpgSign=false"}, args...)...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.TrimSpace(out)
+	}
+	sh("init", "-q", "-b", "main")
+	commit := func(msg string, tags ...string) string {
+		sh("commit", "-q", "--allow-empty", "-m", msg)
+		for _, tag := range tags {
+			sh("tag", "-a", tag, "-m", tag)
+		}
+		return sh("rev-parse", "HEAD")
+	}
+	a := commit("a", "v0")
+	b := commit("b", "v1")
+	c := commit("c", "v2", "v2.0")
+	clone := repo(up + "/.git")
+	for _, tc := range []struct {
+		old, new string
+		want     []string
+	}{
+		{a, c, []string{"v1", "v2", "v2.0"}},
+		{b, c, []string{"v2", "v2.0"}},
+		{c, a, []string{}},
+		{"", b, []string{"v1"}},
+	} {
+		got, err := tagsInRange(clone, tc.old, tc.new)
+		sort.Strings(got)
+		if err != nil || !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("tagsInRange(%.7s, %.7s) = %v, %v; want %v", tc.old, tc.new, got, err, tc.want)
+		}
 	}
 }
 

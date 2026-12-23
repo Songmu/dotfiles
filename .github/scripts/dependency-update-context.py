@@ -7,7 +7,8 @@ Reads flake.lock and .github/workflows/actions.lock at both commits through the
 GitHub API, then runs the dependency-update-review skill's Go program for each
 changed dependency to record its provenance signals and exact diff. Requires Go.
 Upstream code is only read, never executed. Writes OUT_DIR/summary.json and,
-per changed dependency, OUT_DIR/<ecosystem>/<name>/{summary.json,diff.patch,log.txt}.
+per changed dependency, OUT_DIR/<ecosystem>/<name>/ with the files that the
+skill describes, such as summary.json, diff.patch, and release-notes.md.
 """
 
 import base64
