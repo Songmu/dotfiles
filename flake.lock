@@ -239,11 +239,11 @@
     "sonictemplate-vim": {
       "flake": false,
       "locked": {
-        "lastModified": 1775661618,
-        "narHash": "sha256-QhKWAyCFp1XWn8/kMPPjHahPeL7bkgsI5l3XofhKhCg=",
+        "lastModified": 1798385509,
+        "narHash": "sha256-XhH+hp6wRWmowPTuv4316CD13WKpW1BHbZ5FS2wpckI=",
         "owner": "mattn",
         "repo": "sonictemplate-vim",
-        "rev": "050450414ca69885df7c26936821d74678ff4904",
+        "rev": "05917529e6cea42181885980de9f431cf6bf1630",
         "type": "github"
       },
       "original": {
