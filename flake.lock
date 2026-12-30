@@ -256,11 +256,11 @@
     "vim-dirvish": {
       "flake": false,
       "locked": {
-        "lastModified": 1795547631,
-        "narHash": "sha256-3toIF/acOD2ZSdKLpqtAV6/ewpiBcgQg45HT+TjVRec=",
+        "lastModified": 1798467972,
+        "narHash": "sha256-y9ipLlHkH1wRS6TzQl4Eq1cAd8Pg9q2P3s0UFmkeQiU=",
         "owner": "justinmk",
         "repo": "vim-dirvish",
-        "rev": "a92cb792b0246e757c5c1e86acee054d670a206d",
+        "rev": "04dc346a98bdfadd5027c0c550d66ba8914e6a6a",
         "type": "github"
       },
       "original": {
