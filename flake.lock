@@ -494,11 +494,11 @@
     "zsh-syntax-highlighting": {
       "flake": false,
       "locked": {
-        "lastModified": 1797062965,
-        "narHash": "sha256-PZpGR5kP5SBBnhKEzxtjEA2jWM8xUAGURkyoommG9J4=",
+        "lastModified": 1798303826,
+        "narHash": "sha256-gSenuMXvNJI3c5yWv0xwKIe3sFpywjQWAs9Vngyi/Kw=",
         "owner": "zsh-users",
         "repo": "zsh-syntax-highlighting",
-        "rev": "0c549153c86faeac6078497c9c34a4abb11da001",
+        "rev": "018091c7374aaa1ff5dd352e9c180fbe3dcdab28",
         "type": "github"
       },
       "original": {
